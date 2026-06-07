@@ -3,6 +3,8 @@ import 'package:google_fonts/google_fonts.dart';
 import '../Constants/Colors.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'HomePage.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 class CreateaccountscreenScreen extends StatefulWidget {
   const CreateaccountscreenScreen({super.key});
@@ -20,10 +22,13 @@ class _CreateaccountscreenScreen extends State<CreateaccountscreenScreen> {
   bool senhaVisivel = false;
   bool aceitouTermos = false;
 
+  // Base da API: no navegador local use localhost; emulador Android usa 10.0.2.2
+  final String apiBase = kIsWeb ? 'http://localhost' : 'http://10.0.2.2';
+
   Future<void> cadastrarUsuario() async {
 
     final response = await http.post(
-      Uri.parse('http://10.0.2.2/toostao/ApiToostao/controller/cadastro'),
+      Uri.parse('$apiBase/toostao/ApiToostao/controller/cadastro'),
 
       headers: {
         'Content-Type': 'application/json',
@@ -36,13 +41,23 @@ class _CreateaccountscreenScreen extends State<CreateaccountscreenScreen> {
         'senha': senhaController.text,
       }),
     );
+    final dados = jsonDecode(response.body);
 
-    if (response.statusCode == 200) {
-      mostrarErro('Cadastro realizado');
-    } else {
-      mostrarErro('Erro ao cadastrar');
+    if (response.statusCode != 200) {
+      mostrarErro('Erro de rede: ${response.statusCode}');
+      return;
+    }else{
+      if (dados['status'] == true) {
+        mostrarErro('Cadastro realizado');
+        if (dados != null && dados['status'] == true) {
+          Navigator.push(
+            context, MaterialPageRoute(builder: (context) => const HomePage()),
+          );
+        }
+      } else {
+        mostrarErro(dados['mensagem']);
+      }
     }
-    print(response.body);
   }
 
   void validarCadastro() {
@@ -81,7 +96,6 @@ class _CreateaccountscreenScreen extends State<CreateaccountscreenScreen> {
 
     // Cadastro válido
     cadastrarUsuario();
-    mostrarErro("request enviado");
   }
 
   void mostrarErro(String mensagem) {
