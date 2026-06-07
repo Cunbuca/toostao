@@ -7,6 +7,7 @@ class Controller extends CI_Controller
 	{
 		parent::__construct();
 		$this->load->helper('url');
+		$this->load->model('Toostao_model');
 	}
 
 	public function cadastro()
@@ -14,6 +15,19 @@ class Controller extends CI_Controller
 		$json = file_get_contents('php://input');
 		$dados = json_decode($json, true);
 
-		echo "CHEGUEI NO PHP";
+		$dadosBanco = [
+			'Nome'  => $dados['nome'],
+			'NomeDeUsuario' => $dados['usuario'],
+			'Email' => $dados['email'],
+			'Senha' => password_hash($dados["senha"], PASSWORD_DEFAULT)
+		];
+
+		$usuario = $this->Toostao_model->cadastro_model($dadosBanco);
+
+		if ($usuario) {
+			echo "Cadastro Realizado";
+		} else {
+			echo "Cadastro não Efetuado";
+		}
 	}
 }

@@ -7,13 +7,12 @@ class Toostao_model extends CI_Model
     public function __construct()
     {
         parent::__construct();
-        // A biblioteca 'database' deve estar no autoload!
-        // $this->load->database();
+        $this->load->database();
     }
 
-    public function inserir($dados)
+    public function cadastro_model($dadosBanco)
     {
-        // INSERT INTO pessoas VALUES (...)
-        return $this->db->insert('pessoas', $dados);
+        $resultado = $this->db->insert('users', $dadosBanco);
+        return $resultado;
     }
 }

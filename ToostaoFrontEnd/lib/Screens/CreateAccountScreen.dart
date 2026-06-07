@@ -23,7 +23,7 @@ class _CreateaccountscreenScreen extends State<CreateaccountscreenScreen> {
   Future<void> cadastrarUsuario() async {
 
     final response = await http.post(
-      Uri.parse('http://10.0.2.2/ApiToostao/controller/cadastro'),
+      Uri.parse('http://10.0.2.2/toostao/ApiToostao/controller/cadastro'),
 
       headers: {
         'Content-Type': 'application/json',
@@ -223,6 +223,7 @@ class _CreateaccountscreenScreen extends State<CreateaccountscreenScreen> {
                     width: MediaQuery.of(context).size.width * 0.75,
                     child: TextField(
                       controller: senhaController,
+                      maxLength: 100,
                       obscureText: !senhaVisivel,
                       decoration: InputDecoration(
                         hintText: 'Senha',
@@ -292,7 +293,7 @@ class _CreateaccountscreenScreen extends State<CreateaccountscreenScreen> {
                   Align(
                     alignment: Alignment.bottomRight,
                     child: Padding(
-                      padding: const EdgeInsets.only(right: 30, top: 40),
+                      padding: const EdgeInsets.only(right: 30, top: 10),
                       child: SizedBox(
                         width: 180,
                         height: 45,

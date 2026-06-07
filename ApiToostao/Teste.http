@@ -1,7 +1,12 @@
-POST http://localhost/ApiToostao/controller/cadastro HTTP/1.1
+POST http://localhost/toostao/ApiToostao/controller/cadastro HTTP/1.1
 content-type: application/json
 
 {
     "name": "sample",
-    "time": "Wed, 21 Oct 2015 18:27:50 GMT"
+    "time": "Wed, 21 Oct 2015 18:27:50 GMT",
+
+    "nome": "vinicius",
+	"usuario": "vini2",
+	"email": "vini3@gmail.com",
+	"senha": "1234"
 }
