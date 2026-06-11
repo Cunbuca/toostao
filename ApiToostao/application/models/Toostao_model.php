@@ -51,4 +51,48 @@ class Toostao_model extends CI_Model
         $queryName = $this->db->get();
         return $queryName;
     }
+    public function buscar_usuario($email)
+    {
+        $query = $this->db->get_where(
+            'users',
+            array('Email' => $email)
+        );
+
+        if (!$query->row()) {
+            return false;
+        }
+
+        return $query->row();
+    }
+    public function DataToken($token)
+    {
+        // Aqui ele faz a consulta na tabela de registroslogin para verificar a data de criação do token
+        $this->db->select('TokenDataEntry');
+        $this->db->from('registroslogin');
+        $this->db->where('Token', $token);
+        $this->db->where('TokenDataEntry >=', 'NOW() - INTERVAL 2 DAY', false);// Ele verifica se a data de criação do token é maior que 2 dias, ou seja, se o token é válido ou não
+        $query = $this->db->get();
+        return ($query->num_rows() > 0);
+    }
+    public function SalvarToken($userId, $token)
+    {
+        $dados = array(
+            'Token' => $token,
+            'TokenDataEntry' => date('Y-m-d H:i:s')
+        );
+
+        // 1️⃣ Verifica se já existe alguma linha para esse userID na tabela
+        $this->db->where('userID', $userId);
+        $query = $this->db->get('registroslogin');
+
+        if ($query->num_rows() > 0) {
+            // 2️⃣ Se já existe, atualiza (UPDATE) a linha antiga com o novo token e nova data
+            $this->db->where('userID', $userId);
+            return $this->db->update('registroslogin', $dados);
+        } else {
+            // 3️⃣ Se não existe nada (primeiro login da vida), aí sim faz o INSERT
+            $dados['userID'] = $userId;
+            return $this->db->insert('registroslogin', $dados);
+        }
+    }
 }
