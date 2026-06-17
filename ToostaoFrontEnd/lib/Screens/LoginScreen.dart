@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'CreateAccountScreen.dart';
+import 'SendCode.dart';
 import 'HomePage.dart';
 import '../Constants/Colors.dart';
 import 'dart:convert';
@@ -37,68 +38,67 @@ class _LoginScreenState extends State<LoginScreen> {
     final tokenSalvo = prefs.getString('token');
 
     if (tokenSalvo != null && tokenSalvo.isNotEmpty) {
-     
-        final response = await http.post(
-          Uri.parse('$apiBase/index.php/Controller/login'),
-          headers: {'Content-Type': 'application/json'},
-          body: jsonEncode({
-            'Email': '', // Vazio porque validação automática não precisa de email
-            'Senha': '', // Vazio porque validação automática não precisa de senha
-            'Token': tokenSalvo,
-          }),
-        );
+      final response = await http.post(
+        Uri.parse('$apiBase/index.php/Controller/login'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'Email': '', // Vazio porque validação automática não precisa de email
+          'Senha': '', // Vazio porque validação automática não precisa de senha
+          'Token': tokenSalvo,
+        }),
+      );
 
-        if (response.statusCode == 200) {
-          final dados = jsonDecode(response.body);
-          if (dados['status'] == true) {
-            if (mounted) {
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (context) => const HomePage()),
-              );
-            }
-            return;
+      if (response.statusCode == 200) {
+        final dados = jsonDecode(response.body);
+        if (dados['status'] == true) {
+          if (mounted) {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (context) => const HomePage()),
+            );
           }
+          return;
         }
-        
-        // Se o servidor respondeu algo diferente de sucesso, o token expirou
-        await prefs.remove('token');
+      }
+
+      // Se o servidor respondeu algo diferente de sucesso, o token expirou
+      await prefs.remove('token');
     }
   }
 
   Future<void> login() async {
-  final prefs = await SharedPreferences.getInstance();
-  
-  final response = await http.post(
-    Uri.parse('$apiBase/index.php/Controller/login'),
-    headers: {'Content-Type': 'application/json'},
-    body: jsonEncode({
-      'Email': emailController.text.trim(),
-      'Senha': senhaController.text,
-      'Token': '', 
-    }),
-  );
+    final prefs = await SharedPreferences.getInstance();
 
-  if (response.statusCode != 200) {
-    mostrarErro('Erro de rede: ${response.statusCode}');
-    return;
-  }
-
-  final dados = jsonDecode(response.body);
-
-  if (dados['status'] == true) {
-    if (dados['Token'] != null) {
-      await prefs.setString('token', dados['Token']);
-    }
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (context) => const HomePage()),
+    final response = await http.post(
+      Uri.parse('$apiBase/index.php/Controller/login'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'Email': emailController.text.trim(),
+        'Senha': senhaController.text,
+        'Token': '',
+      }),
     );
-  } else {
-    await prefs.remove('token');
-    mostrarErro(dados['mensagem'] ?? 'Erro ao fazer login.');
+
+    if (response.statusCode != 200) {
+      mostrarErro('Erro de rede: ${response.statusCode}');
+      return;
+    }
+
+    final dados = jsonDecode(response.body);
+
+    if (dados['status'] == true) {
+      if (dados['Token'] != null) {
+        await prefs.setString('token', dados['Token']);
+      }
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const HomePage()),
+      );
+    } else {
+      await prefs.remove('token');
+      mostrarErro(dados['mensagem'] ?? 'Erro ao fazer login.');
+    }
   }
-}
 
   void validarLogin() {
     final email = emailController.text.trim();
@@ -231,15 +231,21 @@ class _LoginScreenState extends State<LoginScreen> {
               SizedBox(height: 10),
 
               // ESQUECI SENHA
-              TextButton(
-                onPressed: () {},
-                child: Text(
-                  'Não lembro a minha\nsenha',
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.poppins(
-                    decoration: TextDecoration.underline,
-                    decorationColor: ColorWhite,
-                    color: ColorWhite,
+              GestureDetector(
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const ForgotPasswordPage(),
+                    ),
+                  );
+                },
+                child: RichText(
+                  text: TextSpan(
+                    style: const TextStyle(color: Colors.white, fontSize: 16),
+                    children: const [
+                      TextSpan(text: 'Não lembro a minha\nsenha'),
+                    ],
                   ),
                 ),
               ),
