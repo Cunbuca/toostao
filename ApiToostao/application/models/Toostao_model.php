@@ -9,7 +9,7 @@ class Toostao_model extends CI_Model
         parent::__construct();
         $this->load->database();
     }
-
+    
     public function verify_users_existence($userName, $userEmail)
     {
         $this->db->from('users');
@@ -35,13 +35,13 @@ class Toostao_model extends CI_Model
         }
 
         return [$nomeAvailable, $emailAvailable];
-    }
+    } /////  OK
 
     public function cadastro_model($dadosUsuario)
     {
         $resultado = $this->db->insert('users', $dadosUsuario);
         return $resultado;
-    }
+    } /////  OK
 
     public function verify_user_creation($userName)
     {
@@ -50,5 +50,100 @@ class Toostao_model extends CI_Model
 
         $queryName = $this->db->get();
         return $queryName;
+    } /////  OK
+
+    public function buscar_usuario(array $indice, String $tabela)
+    {
+        $this->db->where($indice);
+        $this->db->limit(1);
+        $query = $this->db->get($tabela);
+
+        if (!$query->row()) {
+            return [
+                'status' => false,
+            ];
+        } else {
+            return [
+                'status' => true,
+                'senha' => $query->row()->Senha,
+                'ID' => $query->row()->ID,
+                'Nome' => $query->row()->Nome,
+                'Email' => $query->row()->Email
+            ];
+        }
+    } /////  OK
+
+    public function SalvarCodigoPassword($codigo)
+    {
+        $this->db->insert('changepassword', $codigo);
+    } /////  OK
+
+    public function GetCodigoPassword($ID)
+    {
+        $this->db->select('token');
+        $this->db->from('changepassword');
+        $this->db->where('idUser', $ID);
+        $this->db->order_by('ID', 'DESC');
+        $this->db->limit(1);
+
+        $codigoDB = $this->db->get()->row()->token;
+        return $codigoDB;
+    } /////  OK
+
+    public function updatePassword($Senha, $email)
+    {
+        $this->db->set('Senha', $Senha);
+        $this->db->where('Email', $email);
+        $this->db->update('users');
+
+        if (!$this->db->affected_rows() > 0) {
+            return false;
+        } else {
+            return true;
+        }
+    } /////  OK
+
+    public function updateIsValidCodigoPassword(String $idUser)
+    {
+        $this->db->where('idUser', $idUser);
+        $this->db->order_by('id', 'DESC');
+        $this->db->limit(1);
+        $this->db->update('changepassword', [
+            'isValid' => 0
+        ]);
+    } /////  OK
+
+    public function verifyIsValidCodigoPassword(String $idUser)
+    {
+        $registro = $this->db
+            ->select('isValid')
+            ->from('changepassword')
+            ->where('idUser', $idUser)
+            ->order_by('id', 'DESC')
+            ->limit(1)
+            ->get()
+            ->row();
+        return $registro;
+    } /////  OK
+
+    public function getUserIdByTokenHash(String $tokenHash)
+    {
+        $registro = (array) $this->db
+            ->select('isValid')
+            ->select('idUser', 'isValid')
+            ->from('changepassword')
+            ->where('token', $tokenHash)
+            ->limit(1)
+            ->get()
+            ->row();  
+        if ($registro["isValid"] == 0){
+            return false;
+        }
+        return $registro["idUser"];
+    }
+
+    public function SalvarItemPluggy(array $dados)
+    {
+        return $this->db->insert('conexoes_pluggy', $dados);
     }
 }

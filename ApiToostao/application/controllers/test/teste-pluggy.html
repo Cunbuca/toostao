@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>Teste Pluggy</title>
+
+  <!-- Pluggy Connect SDK -->
+  <script src="https://cdn.pluggy.ai/pluggy-connect/latest/pluggy-connect.js"></script>
+</head>
+
+<body>
+
+  <button onclick="abrir()">Conectar banco</button>
+
+  <script>
+    async function abrir() {
+      try {
+        const API = "http://localhost/toostao/ApiToostao/index.php";
+
+        const res = await fetch(`${API}/testepluggy/token`);
+        if (!res.ok) {
+          throw new Error("Erro ao buscar token: " + res.status);
+        }
+
+        const token = (await res.text()).replace(/\s/g, '');
+        // 2. Abre Pluggy Connect
+        const connect = new PluggyConnect({
+          connectToken: token,
+          onSuccess: async (item) => {
+            
+            await fetch(`${API}/pluggy/saveItem`, {
+              
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ item })
+              
+            });
+            
+
+          },
+
+          onError: (err) => {
+            console.error("ERRO PLUGGY:", err);
+            alert("Erro ao conectar banco");
+          }
+        });
+
+        connect.init();
+
+      } catch (err) {
+        console.error("ERRO GERAL:", err);
+        alert("Falha ao iniciar conexão");
+      }
+    }
+  </script>
+
+</body>
+
+</html>

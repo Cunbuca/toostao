@@ -1,6 +1,11 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
+define('HOST_NAME', $_ENV['HOST_NAME']);
+define('USER_NAME', $_ENV['USER_NAME']);
+define('PASSWORD', $_ENV['PASSWORD']);
+define('DATA_BASE', $_ENV['DATA_BASE']);
+
 /*
 | -------------------------------------------------------------------
 | DATABASE CONNECTIVITY SETTINGS
@@ -75,10 +80,10 @@ $query_builder = TRUE;
 
 $db['default'] = array(
 	'dsn'	=> '',
-	'hostname' => 'localhost',
-	'username' => 'root',
-	'password' => '',
-	'database' => 'toostao',
+	'hostname' => HOST_NAME,
+	'username' => USER_NAME,
+	'password' => PASSWORD,
+	'database' => DATA_BASE,
 	'dbdriver' => 'mysqli',
 	'dbprefix' => '',
 	'pconnect' => FALSE,

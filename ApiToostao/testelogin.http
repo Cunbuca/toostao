@@ -1,0 +1,29 @@
+#### Criar um novo usuario na tabela 'users'
+POST http://localhost/toostao/ApiToostao/Controller/cadastro HTTP/1.1
+content-type: application/json
+
+{
+    "nome":     "vini13",
+    "usuario":  "viniSex13",
+    "Email":    "viniciusalfinito68@gmail.com",
+    "senha":    "ss1ff23456ss#"
+}
+
+#### Fazer login com o usuario cadastrado na tabela 'users'
+POST http://localhost/toostao/ApiToostao/Controller/login HTTP/1.1
+content-type: application/json
+
+{
+    "Email": "viniciusalfinito68@gmail.com",
+    "Senha": "123456789#$Ss"
+}
+
+####Login Automático por token JWT (token valido ate dia 3 do 7 as 14:57)
+POST  http://localhost/toostao/ApiToostao/Controller/login HTTP/1.1
+content-type: application/json
+Authorization: Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJ0b29zdGFvLmNvbS5iciIsImlhdCI6MTc4MzA5OTI5MywiZXhwIjoxNzgzMjcyMDkzLCJzdWIiOiI1NCJ9.JOgiZSSs9__OemZG1UCyLJOvmvz6du2bseiSqSFtEFg
+
+####Login Automático por token JWT (token invalido)
+POST  http://localhost/toostao/ApiToostao/Controller/login HTTP/1.1
+content-type: application/json
+Authorization: Bearer 12345asdf.12345.12345
