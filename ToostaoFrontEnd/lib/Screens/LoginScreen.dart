@@ -133,23 +133,11 @@ class _LoginScreenState extends State<LoginScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Image.asset('assets/moeda.png', width: 900),
-
-              // LOGO
-              SizedBox(height: 30),
-
-              // TÍTULO
-              Text(
-                'Olá, como\npodemos ajudar?',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.poppins(
-                  fontSize: 32,
-                  fontWeight: FontWeight.bold,
-                  color: ColorWhite,
-                ),
-              ),
-
-              SizedBox(height: 25),
+              Image.asset('assets/img/logo-branca.png', 
+              fit: BoxFit.contain,
+              height: 190,
+              width: 300,
+            ),
 
               // LINHAS + TEXTO
               Row(
