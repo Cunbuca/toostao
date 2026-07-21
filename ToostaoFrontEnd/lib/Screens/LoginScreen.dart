@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'CreateAccountScreen.dart';
-import 'HomePage.dart';
+import 'MainScreen.dart';
 import '../Constants/Colors.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
@@ -54,7 +54,7 @@ class _LoginScreenState extends State<LoginScreen> {
             if (mounted) {
               Navigator.pushReplacement(
                 context,
-                MaterialPageRoute(builder: (context) => const HomePage()),
+                MaterialPageRoute(builder: (context) => const MainScreen()),
               );
             }
             return;
@@ -85,14 +85,20 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   final dados = jsonDecode(response.body);
+  debugPrint(dados.toString());
 
   if (dados['status'] == true) {
     if (dados['Token'] != null) {
       await prefs.setString('token', dados['Token']);
     }
+
+    await prefs.setString('usuario', dados['usuario'] ?? '');
+    await prefs.setString('nome', dados['nome'] ?? '');
+    await prefs.setString('email', dados['email'] ?? '');
+
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(builder: (context) => const HomePage()),
+      MaterialPageRoute(builder: (context) => const MainScreen()),
     );
   } else {
     await prefs.remove('token');

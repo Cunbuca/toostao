@@ -1,0 +1,49 @@
+#### Create a new user
+POST http://localhost/toostao/ApiToostao/index.php/Controller/cadastro HTTP/1.1
+content-type: application/json
+
+{
+    "nome":     "Guilherme",
+    "usuario":  "Guibigui",
+    "Email":    "guibigui67@gmail.com",
+    "senha":    "1234567890@a"
+}
+
+#### Login
+POST http://localhost/toostao/ApiToostao/index.php/Controller/login HTTP/1.1
+content-type: application/json
+
+{
+    "Email": "guibigui67@gmail.com",
+    "Senha": "1234567890@a"
+}
+
+#### Teste de Acesso Automático (Simulando o Flutter abrindo depois)
+POST http://localhost/toostao/ApiToostao/index.php/Controller/login HTTP/1.1
+content-type: application/json
+
+{
+    "ID": "48",
+    "Token": "848272a9a7b7647ff716d3827e49a73f"
+}
+
+#### Troca de Senha enviar codigo (back end)
+POST http://localhost/toostao/ApiToostao/index.php/Controller/SendResetPassword HTTP/1.1
+content-type: application/json
+
+{
+    "Email": "guibigui67@gmail.com"
+}
+
+#### troca senha enviar codigo (front end)
+POST http://localhost/toostao/ApiToostao/index.php/Controller/ReciveResetPassword HTTP/1.1
+content-type: application/json
+
+{
+    "Codigo": "653171",
+    "Senha": "1234567890@a",
+    "Email": "guibigui67@gmail.com"
+}
+
+//honoratopaula880@gmail.com
+//vini48@gmail.com

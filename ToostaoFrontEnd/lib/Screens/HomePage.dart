@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../Constants/Colors.dart';
+import '../Constants/TextStyles.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -6,6 +8,7 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: ColorGreblu,
       appBar: AppBar(
         title: const Text('Toostão'),
       ),

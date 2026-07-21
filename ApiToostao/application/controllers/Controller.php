@@ -1,7 +1,7 @@
 <?php
 defined('BASEPATH') or exit('Acesso proibido!');
 
-define('JWT_SECRET', $_ENV['JWT_SECRET']);
+define('JWT_SECRET', 'toostao_chave_secreta_muito_segura_2026_api');
 define('PASSWORD_REQUIRED', '/^(?=.*[a-zA-Z])(?=.*\d)(?=.*[!@#$%^&*(),.?":{}|<>_#\-+=§\[\]]).+$/');
 
 date_default_timezone_set('America/Sao_Paulo');
@@ -14,15 +14,16 @@ use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
 use Firebase\JWT\ExpiredException;
 
-require 'src/Exception.php';
-require 'src/PHPMailer.php';
-require 'src/SMTP.php';
-
-require 'vendor/autoload.php';
+require __DIR__ . '/../../vendor/autoload.php';
 
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: POST, GET, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type');
+header('Access-Control-Allow-Headers: Content-Type, Authorization');
+
+if ($_SERVER['REQUEST_METHOD'] == 'OPTIONS') {
+    http_response_code(200);
+    exit();
+}
 
 /*
 trocar todos os echo json_encode() pela função responder()
@@ -35,7 +36,7 @@ class Controller extends CI_Controller
 		parent::__construct();
 		$this->load->helper('url');
 		$this->load->model('Toostao_model');
-		$this->load->library('PluggyService');
+		//$this->load->library('PluggyService');
 	}
 
 	public function cadastro()
@@ -88,6 +89,7 @@ class Controller extends CI_Controller
 
 	public function login()
 	{
+
 		$json = file_get_contents('php://input'); // Lendo os dados JSON da requisição
 		$dados = json_decode($json, true); // Decodificando o JSON para um array associativo(os valores dos dados do usuário)
 
@@ -117,7 +119,12 @@ class Controller extends CI_Controller
 		if ($payload != NULL) {
 			$payload = (array) $payload;
 		}
-		return $this->responder(true, 'Login realizado', ['NewToken' => $this->gerarToken($payload['sub'] ??  $user['ID'])]);
+		return $this->responder(true, 'Login realizado', [
+			'Token' => $this->gerarToken($payload['sub'] ??  $user['ID']),
+			'usuario' => $user['NomeDeUsuario'],
+			'nome' => $user['Nome'],
+			'email' => $user['Email'],
+		]);
 	} /////  OK
 
 	public function esqueciSenha()

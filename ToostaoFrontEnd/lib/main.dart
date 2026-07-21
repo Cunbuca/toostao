@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-//import 'screens/loginScreen.dart';
-import 'screens/ProfileScreen.dart';
+import 'screens/EnterScreen.dart';
 
 void main() {
   runApp(const MyApp());
@@ -13,7 +12,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return const MaterialApp(
       debugShowCheckedModeBanner: false,
-      home: ProfileScreen(),
+      home: EnterScreen(),
     );
   }
 }
