@@ -1,8 +1,6 @@
 <?php
 defined('BASEPATH') or exit('Acesso proibido!');
 
-var_dump(file_exists(FCPATH . '.env'));
-
 define('JWT_SECRET', $_ENV['JWT_SECRET']);
 define('LINK_EMAIL', $_ENV['LINK_EMAIL']);
 define('PASSWORD_REQUIRED', '/^(?=.*[a-zA-Z])(?=.*\d)(?=.*[!@#$%^&*(),.?":{}|<>_#\-+=§\[\]]).+$/');
