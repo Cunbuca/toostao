@@ -1,6 +1,9 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
+define('CLIENT_SECRET', $_ENV['CLIENT_SECRET']);
+define('CLIENT_ID', $_ENV['CLIENT_ID']);
+
 class PluggyService
 {
     private $baseUrl;
@@ -11,10 +14,8 @@ class PluggyService
     public function __construct()
     {
         $this->baseUrl = 'https://api.pluggy.ai';
-        $this->clientId = getenv('CLIENT_ID');
-        $this->clientSecret = getenv('CLIENT_SECRET');
 
-        if (!$this->clientId || !$this->clientSecret) {
+        if (!CLIENT_ID || !CLIENT_SECRET) {
             throw new Exception('Credenciais da Pluggy não configuradas');
         }
 

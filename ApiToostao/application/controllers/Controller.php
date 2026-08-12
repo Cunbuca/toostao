@@ -1,7 +1,10 @@
 <?php
 defined('BASEPATH') or exit('Acesso proibido!');
 
+var_dump(file_exists(FCPATH . '.env'));
+
 define('JWT_SECRET', $_ENV['JWT_SECRET']);
+define('LINK_EMAIL', $_ENV['LINK_EMAIL']);
 define('PASSWORD_REQUIRED', '/^(?=.*[a-zA-Z])(?=.*\d)(?=.*[!@#$%^&*(),.?":{}|<>_#\-+=§\[\]]).+$/');
 
 date_default_timezone_set('America/Sao_Paulo');
@@ -42,6 +45,10 @@ class Controller extends CI_Controller
 	{
 		$json = file_get_contents('php://input');
 		$dados = json_decode($json, true);
+
+		if (empty($dados)) {
+			return $this->responder(false, 'preencha os campos email e senha');
+		}
 
 		$dadosUsuario = [
 			'Nome' => $dados['nome'],
@@ -148,7 +155,7 @@ class Controller extends CI_Controller
 
 			$this->Toostao_model->SalvarCodigoPassword($arrayCodigo);
 
-			$link = "http://localhost/toostao/ApiToostao/Controller/viewResetPassword?token={$codigo}";
+			$link = LINK_EMAIL . $codigo;
 
 			//3). Envia para o E-mail que o usuario informou
 			$subject = "Here is your verifcation code teste2";
@@ -260,7 +267,7 @@ class Controller extends CI_Controller
 
 	private function validarToken()
 	{
-		$headers = getallheaders();
+		$headers = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
 		if (!isset($headers['authorization'])) {
 			return null;
 		}
