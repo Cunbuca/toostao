@@ -39,6 +39,17 @@ class Controller extends CI_Controller
 		$this->load->library('PluggyService');
 	}
 
+	public function teste()
+	{
+		$json = file_get_contents('php://input');
+		$dados = json_decode($json, true);
+
+		if (empty($dados)) {
+			return $this->responder(false, 'preencha os campos email e senha');
+		}
+		return $this->responder(true, $dados["num1"] + $dados["num2"]);
+	}
+
 	public function cadastro()
 	{
 		$json = file_get_contents('php://input');
@@ -254,7 +265,7 @@ class Controller extends CI_Controller
 	private function responder(bool $status, string $mensagem, array $extra = [])
 	{
 		if (!$status) {
-			http_response_code(400); // ou 422, como preferir
+			http_response_code(400);
 		}
 		header('Content-Type: application/json');
 		echo json_encode(array_merge([
