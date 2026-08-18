@@ -136,10 +136,12 @@ class Toostao_model extends CI_Model
             ->limit(1)
             ->get()
             ->row();  
+        var_dump($registro);
         if ($registro["isValid"] == 0){
             return false;
+        }else{
+            return $registro["idUser"];
         }
-        return $registro["idUser"];
     }
 
     public function SalvarItemPluggy(array $dados)
