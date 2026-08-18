@@ -21,7 +21,7 @@ content-type: application/json
 ####Login Automático por token JWT (token valido ate dia 3 do 7 as 14:57)
 POST  https://toostao-production.up.railway.app/Controller/login HTTP/1.1
 content-type: application/json
-Authorization: Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJ0b29zdGFvLmNvbS5iciIsImlhdCI6MTc4MzEwNjA1MSwiZXhwIjoxNzgzMjc4ODUxLCJzdWIiOiI1NCJ9.sO4W8h40O14RZq7U1EjcO2sLc-DkiwIBMc6g9QepjtE
+Authorization: Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJ0b29zdGFvLmNvbS5iciIsImlhdCI6MTc4NzAwNDU0OCwiZXhwIjoxNzg3MTc3MzQ4LCJzdWIiOiIxIn0.Iq02WfYKp8yF1h6AsGqlbwMhKPdRIzg_YIAcdtyRviI
 
 ####Login Automático por token JWT (token invalido)
 POST  https://toostao-production.up.railway.app/Controller/login HTTP/1.1

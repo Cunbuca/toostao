@@ -39,17 +39,6 @@ class Controller extends CI_Controller
 		$this->load->library('PluggyService');
 	}
 
-	public function teste()
-	{
-		$json = file_get_contents('php://input');
-		$dados = json_decode($json, true);
-
-		if (empty($dados)) {
-			return $this->responder(false, 'preencha os campos email e senha');
-		}
-		return $this->responder(true, $dados["num1"] + $dados["num2"]);
-	}
-
 	public function cadastro()
 	{
 		$json = file_get_contents('php://input');
@@ -110,17 +99,21 @@ class Controller extends CI_Controller
 		$email = trim($dados['Email'] ?? ''); 	//valor do email aí
 		$indice = ["Email" => $email];
 		$senhaDigitada = $dados['Senha'] ?? ''; 		//valor da senha aí
+		$invalido = 'Senha ou email invalidos';
+		$user  = $this->Toostao_model->buscar_usuario($indice, "users");
+		$validarToken = "";
 
-		$payload = $this->validarToken();
-		$user = [];
+		$headers = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
+		if (isset($headers)) {
 
-		if ($payload == NULL) {
+			// Formato esperado: "Bearer <token>"
+			$token = str_replace('Bearer ', '', $headers);
+			$validarToken = $this->validarToken($token);
+			return $this->responder(true, 'Login realizado', ['NewToken' => $this->gerarToken($validarToken['sub'])]);
+		} else {
 			if (empty($email) || empty($senhaDigitada)) {
 				return $this->responder(false, 'preencha os campos email e senha');
 			}
-
-			$invalido = 'Senha ou email invalidos';
-			$user  = $this->Toostao_model->buscar_usuario($indice, "users");
 
 			if (!$user) {
 				return $this->responder(false, $invalido);
@@ -129,11 +122,8 @@ class Controller extends CI_Controller
 			if (!password_verify($senhaDigitada, $user['senha'])) {
 				return $this->responder(false, $invalido);
 			}
+			return $this->responder(true, 'Login realizado', ['NewToken' => $this->gerarToken($user['ID'])]);
 		}
-		if ($payload != NULL) {
-			$payload = (array) $payload;
-		}
-		return $this->responder(true, 'Login realizado', ['NewToken' => $this->gerarToken($payload['sub'] ??  $user['ID'])]);
 	} /////  OK
 
 	public function esqueciSenha()
@@ -274,20 +264,11 @@ class Controller extends CI_Controller
 		], $extra));
 	} /////  OK
 
-	private function validarToken()
+	private function validarToken(String $token)
 	{
-		$headers = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
-		if (!isset($headers['authorization'])) {
-			return null;
-		}
-
-		// Formato esperado: "Bearer <token>"
-		$authHeader = $headers['authorization'];
-		$token = str_replace('Bearer ', '', $authHeader);
-
 		try {
-			$decoded = JWT::decode($token, new Key(JWT_SECRET, 'HS256'));
-			return $decoded; // contém os dados do payload
+			$decoded = (array) JWT::decode($token, new Key(JWT_SECRET, 'HS256'));
+			return $decoded;
 		} catch (ExpiredException $e) {
 			http_response_code(401);
 			$this->responder(false, "Token expirado");
