@@ -104,7 +104,7 @@ class Controller extends CI_Controller
 		$validarToken = "";
 
 		$headers = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
-		if (isset($headers)) {
+		if ($headers != "") {
 
 			// Formato esperado: "Bearer <token>"
 			$token = str_replace('Bearer ', '', $headers);

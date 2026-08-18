@@ -4,8 +4,8 @@ content-type: application/json
 
 {
     "nome":     "vini13",
-    "usuario":  "viniSex13",
-    "Email":    "viniciusalfinito68@gmail.com",
+    "usuario":  "viniSex131",
+    "Email":    "viniciusalfinito681@gmail.com",
     "senha":    "ss1ff23456ss#"
 }
 
@@ -14,7 +14,7 @@ POST https://toostao-production.up.railway.app/Controller/login HTTP/1.1
 content-type: application/json
 
 {
-    "Email": "viniciusalfinito68@gmail.com",
+    "Email": "viniciusalfinito681@gmail.com",
     "Senha": "ss1ff23456ss#"
 }
 
@@ -27,12 +27,3 @@ Authorization: Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJ0b29zdGFvL
 POST  https://toostao-production.up.railway.app/Controller/login HTTP/1.1
 content-type: application/json
 Authorization: Bearer 12345asdf.12345.12345
-
-####
-POST https://toostao-production.up.railway.app/Controller/teste HTTP/1.1
-content-type: application/json
-
-{
-    "num1": 10,
-    "num2": 15
-}
