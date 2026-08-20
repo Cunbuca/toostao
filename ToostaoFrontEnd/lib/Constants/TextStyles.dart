@@ -27,12 +27,12 @@ class AppTextStyles {
     fontWeight: FontWeight.w600, //preto
   );
 
-  static final texto1 = GoogleFonts.poppins(
+  static final text1 = GoogleFonts.poppins(
     fontSize: 13,
     color: ColorWhite,
   );
 
-    static final texto2 = GoogleFonts.poppins(
+    static final text2 = GoogleFonts.poppins(
     fontSize: 13, //preto
   );
 }

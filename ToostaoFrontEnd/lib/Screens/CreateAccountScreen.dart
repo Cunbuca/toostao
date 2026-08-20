@@ -37,7 +37,7 @@ class _CreateaccountscreenScreen extends State<CreateaccountscreenScreen> {
       body: jsonEncode({
         'usuario': usuarioController.text.trim(),
         'nome': nomeController.text.trim(),
-        'email': emailController.text.trim(),
+        'Email': emailController.text.trim(),
         'senha': senhaController.text,
       }),
     );
@@ -62,9 +62,6 @@ class _CreateaccountscreenScreen extends State<CreateaccountscreenScreen> {
 
   void validarCadastro() {
     String senha = senhaController.text;
-    bool temNumero = RegExp(r'[0-9]').hasMatch(senha);
-    bool temLetra = RegExp(r'[a-zA-Z]').hasMatch(senha);
-    bool temEspecial = RegExp(r'[!@#\$%^&*(),.?":{}|<>]').hasMatch(senha);
 
     if (usuarioController.text.trim().length < 1) {
       mostrarErro('Digite um nome de usuário.');
@@ -331,11 +328,6 @@ class _CreateaccountscreenScreen extends State<CreateaccountscreenScreen> {
                   ),
                 ],
               ),
-            ),
-            Positioned(
-              left: -170,
-              bottom: -230,
-              child: Image.asset('assets/moeda.png', width: 700),
             ),
           ],
         ),
