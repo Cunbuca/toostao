@@ -11,8 +11,8 @@ class PluggyService
     public function __construct()
     {
         $this->baseUrl = 'https://api.pluggy.ai';
-        $this->clientId = getenv('CLIENT_ID');
-        $this->clientSecret = getenv('CLIENT_SECRET');
+        $this->clientId = $_ENV['CLIENT_ID'] ?? null;
+        $this->clientSecret = $_ENV['CLIENT_SECRET'] ?? null;
 
         if (!$this->clientId || !$this->clientSecret) {
             throw new Exception('Credenciais da Pluggy não configuradas');

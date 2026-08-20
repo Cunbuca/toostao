@@ -1,28 +1,39 @@
 <?php
 defined('BASEPATH') or exit('Acesso proibido!');
 
+require_once dirname(dirname(APPPATH)) . '/vendor/autoload.php';
+
+$dotenv = Dotenv\Dotenv::createImmutable(dirname(dirname(APPPATH)));
+$dotenv->load();
+
 define('JWT_SECRET', $_ENV['JWT_SECRET']);
-define('PASSWORD_REQUIRED', '/^(?=.*[a-zA-Z])(?=.*\d)(?=.*[!@#$%^&*(),.?":{}|<>_#\-+=§\[\]]).+$/');
+
+define(
+    'PASSWORD_REQUIRED',
+    '/^(?=.*[a-zA-Z])(?=.*\d)(?=.*[!@#$%^&*(),.?":{}|<>_#\-+=§\[\]]).+$/'
+);
 
 date_default_timezone_set('America/Sao_Paulo');
 
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;
 use PHPMailer\PHPMailer\SMTP;
-
 use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
 use Firebase\JWT\ExpiredException;
 
-require 'src/Exception.php';
-require 'src/PHPMailer.php';
-require 'src/SMTP.php';
-
-require 'vendor/autoload.php';
+require_once FCPATH . 'src/Exception.php';
+require_once FCPATH . 'src/PHPMailer.php';
+require_once FCPATH . 'src/SMTP.php';
 
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: POST, GET, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type');
+header('Access-Control-Allow-Headers: Content-Type, Authorization');
+
+if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+    http_response_code(200);
+    exit;
+}
 
 /*
 trocar todos os echo json_encode() pela função responder()
@@ -106,8 +117,8 @@ class Controller extends CI_Controller
 			$invalido = 'Senha ou email invalidos';
 			$user  = $this->Toostao_model->buscar_usuario($indice, "users");
 
-			if (!$user) {
-				return $this->responder(false, $invalido);
+			if (!$user || ($user['status'] ?? false) === false) {
+    			return $this->responder(false, $invalido);
 			}
 
 			if (!password_verify($senhaDigitada, $user['senha'])) {
@@ -117,7 +128,12 @@ class Controller extends CI_Controller
 		if ($payload != NULL) {
 			$payload = (array) $payload;
 		}
-		return $this->responder(true, 'Login realizado', ['NewToken' => $this->gerarToken($payload['sub'] ??  $user['ID'])]);
+		return $this->responder(true, 'Login realizado', [
+			'Token' => $this->gerarToken($payload['sub'] ??  $user['ID']),
+			'usuario' => $user['NomeDeUsuario'],
+			'nome' => $user['Nome'],
+			'email' => $user['Email'],
+		]);
 	} /////  OK
 
 	public function esqueciSenha()
@@ -260,27 +276,26 @@ class Controller extends CI_Controller
 
 	private function validarToken()
 	{
-		$headers = getallheaders();
-		if (!isset($headers['authorization'])) {
-			return null;
-		}
+    	$headers = getallheaders();
+    	$authHeader = $headers['Authorization'] ?? $headers['authorization'] ?? null;
 
-		// Formato esperado: "Bearer <token>"
-		$authHeader = $headers['authorization'];
-		$token = str_replace('Bearer ', '', $authHeader);
+    	if (!$authHeader || stripos($authHeader, 'Bearer ') !== 0) {
+        	return null;
+    	}
 
-		try {
-			$decoded = JWT::decode($token, new Key(JWT_SECRET, 'HS256'));
-			return $decoded; // contém os dados do payload
-		} catch (ExpiredException $e) {
-			http_response_code(401);
-			$this->responder(false, "Token expirado");
-			exit;
-		} catch (\Exception $e) {
-			$this->responder(false, "Token invalido");
-			exit;
-		}
-	} /////  OK
+    	$token = trim(substr($authHeader, 7));
+
+    	try {
+        	return JWT::decode($token, new Key(JWT_SECRET, 'HS256'));
+    	} catch (ExpiredException $e) {
+        	http_response_code(401);
+        	$this->responder(false, "Token expirado");
+        	exit;
+    	} catch (\Exception $e) {
+        	$this->responder(false, "Token invalido");
+        	exit;
+    	}
+	}
 
 	private function gerarToken(String $userID)
 	{

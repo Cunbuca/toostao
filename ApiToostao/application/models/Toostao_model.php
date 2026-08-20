@@ -68,6 +68,7 @@ class Toostao_model extends CI_Model
                 'senha' => $query->row()->Senha,
                 'ID' => $query->row()->ID,
                 'Nome' => $query->row()->Nome,
+                'NomeDeUsuario' => $query->row()->NomeDeUsuario,
                 'Email' => $query->row()->Email
             ];
         }
