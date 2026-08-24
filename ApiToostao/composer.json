@@ -12,7 +12,8 @@
 	},
 	"require": {
 		"php": ">=5.3.7",
-		"firebase/php-jwt": "^7.1"
+		"firebase/php-jwt": "^7.1",
+		"resend/resend-php": "*"
 	},
 	"suggest": {
 		"paragonie/random_compat": "Provides better randomness in PHP 5.x"

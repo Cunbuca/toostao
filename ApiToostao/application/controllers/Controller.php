@@ -3,21 +3,14 @@ defined('BASEPATH') or exit('Acesso proibido!');
 
 define('JWT_SECRET', $_ENV['JWT_SECRET']);
 define('LINK_EMAIL', $_ENV['LINK_EMAIL']);
+define('RESEND_MAIL_API_KEY', $_ENV['RESEND_MAIL_API_KEY']);
 define('PASSWORD_REQUIRED', '/^(?=.*[a-zA-Z])(?=.*\d)(?=.*[!@#$%^&*(),.?":{}|<>_#\-+=§\[\]]).+$/');
 
 date_default_timezone_set('America/Sao_Paulo');
 
-use PHPMailer\PHPMailer\PHPMailer;
-use PHPMailer\PHPMailer\Exception;
-use PHPMailer\PHPMailer\SMTP;
-
 use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
 use Firebase\JWT\ExpiredException;
-
-require 'src/Exception.php';
-require 'src/PHPMailer.php';
-require 'src/SMTP.php';
 
 require 'vendor/autoload.php';
 
@@ -298,33 +291,18 @@ class Controller extends CI_Controller
 
 	private function sendEmail(String $email, String $subject, String $body, String $altbody)
 	{
-		$mail = new PHPMailer(true);
+		$resend = Resend::client(RESEND_MAIL_API_KEY);
 		try {
-
-			//Server settings
-			$mail->isSMTP(); 									//Send using SMTP
-			$mail->Host = 'smtp.gmail.com'; 					//Set the SMTP server to send through
-			$mail->SMTPAuth = true; 							//Enable SMTP authentication
-			$mail->Username = 'vinialfinito@gmail.com'; 		//SMTP username
-			$mail->Password = 'qlgi novl lmvw tqui'; 			//SMTP password
-			$mail->SMTPSecure = PHPMailer::ENCRYPTION_SMTPS; 	//Enable implicit TLS encryption
-			$mail->Port = 465; 									//TCP port to connect to; use 587 if you have set `SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS`
-
-			//Recipients
-			$mail->setFrom('vinialfinito@gmail.com');
-			$mail->addAddress($email); //Name is optional
-
-			//Content
-			$mail->isHTML(true); //Set email format to HTML
-			$mail->Subject = $subject;
-			$mail->Body = $body;
-			$mail->AltBody = $altbody;
-
-			$mail->send();
-
-			return true;
+			$result = $resend->emails->send([
+				'from' => 'onboarding@resend.dev',
+				'to' => 'vinialfinito@gmail.com',
+				'subject' => $subject,
+				'html' => $body,
+				'text' => $altbody
+			]);
+			return [true, $result];
 		} catch (Exception $e) {
-			return $this->responder(false, "Message could not be sent. Mailer Error: {$mail->ErrorInfo}");
+			return $this->responder(false, "Message could not be sents." . htmlspecialchars($e->getMessage()));
 		}
-	} /////  OK
+	}
 }

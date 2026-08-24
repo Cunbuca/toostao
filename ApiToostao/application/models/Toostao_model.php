@@ -136,7 +136,6 @@ class Toostao_model extends CI_Model
             ->limit(1)
             ->get()
             ->row();  
-        var_dump($registro);
         if ($registro["isValid"] == 0){
             return false;
         }else{
