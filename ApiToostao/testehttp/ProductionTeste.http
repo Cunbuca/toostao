@@ -1,3 +1,9 @@
+###############################
+
+#########  Produção   #########
+
+###############################
+
 #### Criar um novo usuario na tabela 'users'
 POST https://toostao-production.up.railway.app/Controller/cadastro HTTP/1.1
 content-type: application/json
@@ -5,7 +11,7 @@ content-type: application/json
 {
     "nome":     "vini13",
     "usuario":  "viniSex131",
-    "Email":    "viniciusalfinito681@gmail.com",
+    "Email":    "viniciusalfinito68@gmail.com",
     "senha":    "ss1ff23456ss#"
 }
 
@@ -14,8 +20,8 @@ POST https://toostao-production.up.railway.app/Controller/login HTTP/1.1
 content-type: application/json
 
 {
-    "Email": "viniciusalfinito681@gmail.com",
-    "Senha": "ss1ff23456ss#"
+    "Email": "viniciusalfinito68@gmail.com",
+    "Senha": "12345678912@a"
 }
 
 ####Login Automático por token JWT (token valido ate dia 6 do 7 as 06:07pm)

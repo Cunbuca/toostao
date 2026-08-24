@@ -90,10 +90,8 @@ class Controller extends CI_Controller
 		$dados = json_decode($json, true); // Decodificando o JSON para um array associativo(os valores dos dados do usuário)
 
 		$email = trim($dados['Email'] ?? ''); 	//valor do email aí
-		$indice = ["Email" => $email];
 		$senhaDigitada = $dados['Senha'] ?? ''; 		//valor da senha aí
 		$invalido = 'Senha ou email invalidos';
-		$user  = $this->Toostao_model->buscar_usuario($indice, "users");
 		$validarToken = "";
 
 		$headers = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
@@ -102,8 +100,14 @@ class Controller extends CI_Controller
 			// Formato esperado: "Bearer <token>"
 			$token = str_replace('Bearer ', '', $headers);
 			$validarToken = $this->validarToken($token);
+			$indice = ["ID" => $validarToken['sub']];
+			$user = $this->Toostao_model->buscar_usuario($indice, "users");
+			$this->VerificarStatusDaConta($user["StatusDaConta"]);
 			return $this->responder(true, 'Login realizado', ['NewToken' => $this->gerarToken($validarToken['sub'])]);
 		} else {
+			$indice = ["Email" => $email];
+			$user = $this->Toostao_model->buscar_usuario($indice, "users");
+			$this->VerificarStatusDaConta($user["StatusDaConta"]);
 			if (empty($email) || empty($senhaDigitada)) {
 				return $this->responder(false, 'preencha os campos email e senha');
 			}
@@ -134,6 +138,7 @@ class Controller extends CI_Controller
 		//1.2). verifica se ja existe
 		//procura no banco de dados
 		$VerificarUser = $this->Toostao_model->buscar_usuario($emailQuery, "users");
+		$this->VerificarStatusDaConta($VerificarUser["StatusDaConta"]);
 		if ($VerificarUser["status"]) {
 			//2). Cria um codigo de identificação de 6 digitos
 			$codigo = bin2hex(random_bytes(32));
@@ -212,6 +217,8 @@ class Controller extends CI_Controller
 		$codigoUser = $dados["token"];
 
 		$Senhaigual = $this->Toostao_model->buscar_usuario($userId, "users");
+		$this->VerificarStatusDaConta($Senhaigual["StatusDaConta"]);
+		
 		$codigoDB = $this->Toostao_model->GetCodigoPassword($Senhaigual["ID"]);
 		$codigohash = hash('sha256', $codigoUser);
 
@@ -243,7 +250,7 @@ class Controller extends CI_Controller
 		} else {
 			return $this->responder(false, 'codigo invalido');
 		}
-	} /////  OK falta enviar o email confirmando a troca
+	} /////  OK
 
 	private function responder(bool $status, string $mensagem, array $extra = [])
 	{
@@ -305,4 +312,14 @@ class Controller extends CI_Controller
 			return $this->responder(false, "Message could not be sents." . htmlspecialchars($e->getMessage()));
 		}
 	}
+
+	private function VerificarStatusDaConta(String $StatusDaConta){
+		if($StatusDaConta == 0){
+			$this->responder(false, "email ainda nao verificado");
+			exit;
+		}else{
+			return true;
+		}
+	}
+
 }

@@ -57,7 +57,6 @@ class Toostao_model extends CI_Model
         $this->db->where($indice);
         $this->db->limit(1);
         $query = $this->db->get($tabela);
-
         if (!$query->row()) {
             return [
                 'status' => false,
@@ -68,7 +67,8 @@ class Toostao_model extends CI_Model
                 'senha' => $query->row()->Senha,
                 'ID' => $query->row()->ID,
                 'Nome' => $query->row()->Nome,
-                'Email' => $query->row()->Email
+                'Email' => $query->row()->Email,
+                'StatusDaConta' => $query->row()->StatusDaConta
             ];
         }
     } /////  OK
