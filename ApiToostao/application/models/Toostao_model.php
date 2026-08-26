@@ -12,26 +12,29 @@ class Toostao_model extends CI_Model
 
     public function verify_users_existence($userName, $userEmail)
     {
-        $this->db->from('users');
-        $this->db->where('NomeDeUsuario', $userName);
+        $nomeAvailable = 0;
+        if ($userName != null) {
+            $this->db->from('users');
+            $this->db->where('NomeDeUsuario', $userName);
 
-        $queryName = $this->db->get();
+            $queryName = $this->db->get();
+
+            if ($queryName->num_rows() === 0) {
+                $nomeAvailable = false;
+                } else {
+                $nomeAvailable = true;
+            }
+        }
 
         $this->db->from('users');
         $this->db->where('Email', $userEmail);
 
         $queryEmail = $this->db->get();
 
-        if ($queryName->num_rows() === 0) {
-            $nomeAvailable = true;
-        } else {
-            $nomeAvailable = false;
-        }
-
         if ($queryEmail->num_rows() === 0) {
-            $emailAvailable = true;
-        } else {
             $emailAvailable = false;
+        } else {
+            $emailAvailable = true;
         }
 
         return [$nomeAvailable, $emailAvailable];
@@ -135,10 +138,10 @@ class Toostao_model extends CI_Model
             ->where('token', $tokenHash)
             ->limit(1)
             ->get()
-            ->row();  
-        if ($registro["isValid"] == 0){
+            ->row();
+        if ($registro["isValid"] == 0) {
             return false;
-        }else{
+        } else {
             return $registro["idUser"];
         }
     }

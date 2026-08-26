@@ -65,23 +65,20 @@ class Controller extends CI_Controller
 		}
 
 		$available = $this->Toostao_model->verify_users_existence($dados['usuario'], $dados['Email']);
-
-		if (!$available[1]) {
+		if ($available[1]) {
 			return $this->responder(false, 'Email ja cadastrado');
-		}
-
-		if (!$available[0]) {
+		} else if ($available[0]) {
 			return $this->responder(false, 'Usuário ja cadastrado');
+		} else {
+			$this->Toostao_model->cadastro_model($dadosUsuario);
+			$verify = $this->Toostao_model->verify_user_creation($dados['usuario']);
+
+			if ($verify->num_rows() === 0) {
+				return $this->responder(false, 'Erro ao criar usuário');
+			} else {
+				return $this->responder(true, 'Cadastro realizado');
+			}
 		}
-
-		$this->Toostao_model->cadastro_model($dadosUsuario);
-
-		$verify = $this->Toostao_model->verify_user_creation($dados['usuario']);
-
-		if ($verify->num_rows() === 0) {
-			return $this->responder(false, 'Erro ao criar usuário');
-		}
-		return $this->responder(true, 'Cadastro realizado');
 	} /////  OK
 
 	public function login()
@@ -105,21 +102,26 @@ class Controller extends CI_Controller
 			$this->VerificarStatusDaConta($user["StatusDaConta"]);
 			return $this->responder(true, 'Login realizado', ['NewToken' => $this->gerarToken($validarToken['sub'])]);
 		} else {
-			$indice = ["Email" => $email];
-			$user = $this->Toostao_model->buscar_usuario($indice, "users");
-			$this->VerificarStatusDaConta($user["StatusDaConta"]);
-			if (empty($email) || empty($senhaDigitada)) {
-				return $this->responder(false, 'preencha os campos email e senha');
-			}
+			$userExistence = $this->Toostao_model->verify_users_existence(null, $dados['Email']);
+			if ($userExistence[1]) {
+				$indice = ["Email" => $email];
+				$user = $this->Toostao_model->buscar_usuario($indice, "users");
+				$this->VerificarStatusDaConta($user["StatusDaConta"]);
+				if (empty($email) || empty($senhaDigitada)) {
+					return $this->responder(false, 'preencha os campos email e senha');
+				}
 
-			if (!$user) {
+				if (!$user) {
+					return $this->responder(false, $invalido);
+				}
+
+				if (!password_verify($senhaDigitada, $user['senha'])) {
+					return $this->responder(false, $invalido);
+				}
+				return $this->responder(true, 'Login realizado', ['NewToken' => $this->gerarToken($user['ID'])]);
+			}else{
 				return $this->responder(false, $invalido);
 			}
-
-			if (!password_verify($senhaDigitada, $user['senha'])) {
-				return $this->responder(false, $invalido);
-			}
-			return $this->responder(true, 'Login realizado', ['NewToken' => $this->gerarToken($user['ID'])]);
 		}
 	} /////  OK
 
@@ -218,7 +220,7 @@ class Controller extends CI_Controller
 
 		$Senhaigual = $this->Toostao_model->buscar_usuario($userId, "users");
 		$this->VerificarStatusDaConta($Senhaigual["StatusDaConta"]);
-		
+
 		$codigoDB = $this->Toostao_model->GetCodigoPassword($Senhaigual["ID"]);
 		$codigohash = hash('sha256', $codigoUser);
 
@@ -313,13 +315,13 @@ class Controller extends CI_Controller
 		}
 	}
 
-	private function VerificarStatusDaConta(String $StatusDaConta){
-		if($StatusDaConta == 0){
+	private function VerificarStatusDaConta(String $StatusDaConta)
+	{
+		if ($StatusDaConta == 0) {
 			$this->responder(false, "email ainda nao verificado");
 			exit;
-		}else{
+		} else {
 			return true;
 		}
 	}
-
 }
