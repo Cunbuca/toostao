@@ -23,17 +23,14 @@ class _CreateaccountscreenScreen extends State<CreateaccountscreenScreen> {
   bool aceitouTermos = false;
 
   // Base da API: no navegador local use localhost; emulador Android usa 10.0.2.2
-  final String apiBase = kIsWeb ? 'http://localhost' : 'http://10.0.2.2';
+  final String apiBase = kIsWeb
+      ? 'http://localhost/toostao/ApiToostao'
+      : 'http://10.0.2.2/toostao/ApiToostao';
 
   Future<void> cadastrarUsuario() async {
-
     final response = await http.post(
-      Uri.parse('$apiBase/toostao/ApiToostao/controller/cadastro'),
-
-      headers: {
-        'Content-Type': 'application/json',
-      },
-
+      Uri.parse('$apiBase/index.php/Controller/cadastro'),
+      headers: {'Content-Type': 'application/json'},
       body: jsonEncode({
         'usuario': usuarioController.text.trim(),
         'nome': nomeController.text.trim(),
@@ -41,17 +38,28 @@ class _CreateaccountscreenScreen extends State<CreateaccountscreenScreen> {
         'senha': senhaController.text,
       }),
     );
+
+    print("STATUS: ${response.statusCode}");
+    print("BODY:");
+    print(response.body);
+
+    if (response.statusCode != 200) {
+      mostrarErro('Erro de rede: ${response.statusCode}');
+      return;
+    }
+
     final dados = jsonDecode(response.body);
 
     if (response.statusCode != 200) {
       mostrarErro('Erro de rede: ${response.statusCode}');
       return;
-    }else{
+    } else {
       if (dados['status'] == true) {
         mostrarErro('Cadastro realizado');
         if (dados != null && dados['status'] == true) {
           Navigator.push(
-            context, MaterialPageRoute(builder: (context) => const HomePage()),
+            context,
+            MaterialPageRoute(builder: (context) => const HomePage()),
           );
         }
       } else {
@@ -85,7 +93,9 @@ class _CreateaccountscreenScreen extends State<CreateaccountscreenScreen> {
         !RegExp(r'[a-zA-Z]').hasMatch(senha) ||
         !RegExp(r'[0-9]').hasMatch(senha) ||
         !RegExp(r'[!@#\$%^&*(),.?":{}|<>]').hasMatch(senha)) {
-      mostrarErro('A senha deve ter no mínimo 12 caracteres, uma letra, um número e um caractere especial.');
+      mostrarErro(
+        'A senha deve ter no mínimo 12 caracteres, uma letra, um número e um caractere especial.',
+      );
       return;
     }
 
@@ -100,10 +110,7 @@ class _CreateaccountscreenScreen extends State<CreateaccountscreenScreen> {
 
   void mostrarErro(String mensagem) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(mensagem),
-        backgroundColor: Colors.red,
-      ),
+      SnackBar(content: Text(mensagem), backgroundColor: Colors.red),
     );
   }
 
@@ -335,7 +342,7 @@ class _CreateaccountscreenScreen extends State<CreateaccountscreenScreen> {
             Positioned(
               left: -170,
               bottom: -230,
-              child: Image.asset('assets/moeda.png', width: 700),
+              child: Image.asset('assets/img/moeda.png', width: 700),
             ),
           ],
         ),

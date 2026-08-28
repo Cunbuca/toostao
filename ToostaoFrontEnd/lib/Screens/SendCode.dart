@@ -29,7 +29,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     }
 
     final response = await http.post(
-      Uri.parse('$apiBase/toostao/ApiToostao/controller/SendResetPassword'),
+      Uri.parse('$apiBase/toostao/ApiToostao/index.php/Controller/esqueciSenha'),
 
       headers: {'Content-Type': 'application/json'},
 

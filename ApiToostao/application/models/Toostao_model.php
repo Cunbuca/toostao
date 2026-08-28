@@ -52,7 +52,7 @@ class Toostao_model extends CI_Model
         return $queryName;
     } /////  OK
 
-    public function buscar_usuario(array $indice, String $tabela)
+    public function buscar_usuario(array $indice, string $tabela)
     {
         $this->db->where($indice);
         $this->db->limit(1);
@@ -80,14 +80,13 @@ class Toostao_model extends CI_Model
 
     public function GetCodigoPassword($ID)
     {
-        $this->db->select('token');
+        $this->db->select('token, expirationDate');
         $this->db->from('changepassword');
         $this->db->where('idUser', $ID);
         $this->db->order_by('ID', 'DESC');
         $this->db->limit(1);
 
-        $codigoDB = $this->db->get()->row()->token;
-        return $codigoDB;
+        return $this->db->get()->row();
     } /////  OK
 
     public function updatePassword($Senha, $email)
@@ -103,7 +102,7 @@ class Toostao_model extends CI_Model
         }
     } /////  OK
 
-    public function updateIsValidCodigoPassword(String $idUser)
+    public function updateIsValidCodigoPassword(string $idUser)
     {
         $this->db->where('idUser', $idUser);
         $this->db->order_by('id', 'DESC');
@@ -113,7 +112,7 @@ class Toostao_model extends CI_Model
         ]);
     } /////  OK
 
-    public function verifyIsValidCodigoPassword(String $idUser)
+    public function verifyIsValidCodigoPassword(string $idUser)
     {
         $registro = $this->db
             ->select('isValid')
@@ -126,7 +125,7 @@ class Toostao_model extends CI_Model
         return $registro;
     } /////  OK
 
-    public function getUserIdByTokenHash(String $tokenHash)
+    public function getUserIdByTokenHash(string $tokenHash)
     {
         $registro = (array) $this->db
             ->select('isValid')
@@ -135,15 +134,31 @@ class Toostao_model extends CI_Model
             ->where('token', $tokenHash)
             ->limit(1)
             ->get()
-            ->row();  
-        if ($registro["isValid"] == 0){
+            ->row();
+        if ($registro["isValid"] == 0) {
             return false;
         }
         return $registro["idUser"];
     }
 
-    public function SalvarItemPluggy(array $dados)
+    public function salvarItemPluggy($userId, $itemId)
     {
-        return $this->db->insert('conexoes_pluggy', $dados);
+        // evita duplicar se o mesmo item já estiver salvo pra esse usuário
+        $this->db->where('user_id', $userId);
+        $this->db->where('item_id', $itemId);
+        $existente = $this->db->get('conexoes_pluggy')->row();
+
+        if ($existente) {
+            $this->db->where('id', $existente->id);
+            return $this->db->update('conexoes_pluggy', [
+                'updated_at' => date('Y-m-d H:i:s')
+            ]);
+        }
+
+        // banco novo pra esse usuário: insere uma linha nova (não sobrescreve as outras)
+        return $this->db->insert('conexoes_pluggy', [
+            'user_id' => $userId,
+            'item_id' => $itemId
+        ]);
     }
 }

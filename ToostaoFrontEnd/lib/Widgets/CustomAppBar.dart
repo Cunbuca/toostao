@@ -1,0 +1,39 @@
+import 'package:flutter/material.dart';
+import '../Constants/Colors.dart';
+import '../Constants/TextStyles.dart';
+
+class CustomAppBar extends StatelessWidget
+    implements PreferredSizeWidget {
+
+  final String title;
+  final VoidCallback onProfilePressed;
+  final VoidCallback onSettingsPressed;
+
+  const CustomAppBar({
+    super.key,
+    required this.title,
+    required this.onProfilePressed,
+    required this.onSettingsPressed,
+  });
+
+  @override
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+
+  @override
+  Widget build(BuildContext context) {
+    return AppBar(
+      title: Text(title, style: AppTextStyles.subtitle2),
+      centerTitle: true,
+      leading: IconButton(
+        icon: const Icon(Icons.person),
+        onPressed: onProfilePressed,
+      ),
+      actions: [
+        IconButton(
+          icon: const Icon(Icons.settings),
+          onPressed: onSettingsPressed,
+        ),
+      ],
+    );
+  }
+}

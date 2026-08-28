@@ -1,4 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Necessário para o image_picker acessar a galeria em Android 12 ou anterior -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <!-- Necessário para o image_picker acessar a galeria em Android 13+ (caso o seletor
+         nativo do sistema não esteja disponível no aparelho) -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <application
         android:label="toostao"
         android:name="${applicationName}"
