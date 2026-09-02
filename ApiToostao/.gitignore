@@ -36,3 +36,4 @@ user_guide_src/cilexer/pycilexer.egg-info/*
 .flutter-plugins-dependencies
 build/
 .env
+ApiToostao/testehttp/

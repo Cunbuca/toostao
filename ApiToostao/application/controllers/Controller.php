@@ -2,7 +2,8 @@
 defined('BASEPATH') or exit('Acesso proibido!');
 
 define('JWT_SECRET', $_ENV['JWT_SECRET']);
-define('LINK_EMAIL', $_ENV['LINK_EMAIL']);
+define('LINK_VALIDAR_EMAIL', $_ENV['LINK_VALIDAR_EMAIL']);
+define('LINK_RESET_SENHA', $_ENV['LINK_RESET_SENHA']);
 define('RESEND_MAIL_API_KEY', $_ENV['RESEND_MAIL_API_KEY']);
 define('PASSWORD_REQUIRED', '/^(?=.*[a-zA-Z])(?=.*\d)(?=.*[!@#$%^&*(),.?":{}|<>_#\-+=§\[\]]).+$/');
 
@@ -18,10 +19,6 @@ header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: POST, GET, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type');
 
-/*
-trocar todos os echo json_encode() pela função responder()
-*/
-
 class Controller extends CI_Controller
 {
 	public function __construct()
@@ -32,20 +29,28 @@ class Controller extends CI_Controller
 		$this->load->library('PluggyService');
 	}
 
+	////////////////////////////////////
+	/*Public function*/
+	////////////////////////////////////
+
 	public function cadastro()
 	{
 		$json = file_get_contents('php://input');
 		$dados = json_decode($json, true);
 
 		if (empty($dados)) {
-			return $this->responder(false, 'preencha os campos email e senha');
+			return $this->responder(false, 'preencha todos os campos');
 		}
+
+		$codigo = bin2hex(random_bytes(32));
+		$codigo = hash('sha256', $codigo);
 
 		$dadosUsuario = [
 			'Nome' => $dados['nome'],
 			'NomeDeUsuario' => $dados['usuario'],
 			'Email' => $dados['Email'],
-			'Senha' => password_hash($dados["senha"], PASSWORD_DEFAULT)
+			'Senha' => password_hash($dados["senha"], PASSWORD_DEFAULT),
+			'StatusDaContaToken' => $codigo
 		];
 
 		if (
@@ -76,7 +81,13 @@ class Controller extends CI_Controller
 			if ($verify->num_rows() === 0) {
 				return $this->responder(false, 'Erro ao criar usuário');
 			} else {
-				return $this->responder(true, 'Cadastro realizado');
+				$subject = "confirme o email";
+				$body = "teste: clique no link para confirmar seu email:<br>" . LINK_VALIDAR_EMAIL . $codigo . "<br>caso não tenha sido voce não clique no link";
+				$altbody = 'This is the body in plain text for non-HTML mail clients';
+				$email = $this->sendEmail($dados['Email'], $subject, $body, $altbody);
+				if ($email) {
+					return $this->responder(true, "Cadastro realizado, verifique sua caixa de entrada ou ate o spam para confirmar o email");
+				}
 			}
 		}
 	} /////  OK
@@ -119,7 +130,7 @@ class Controller extends CI_Controller
 					return $this->responder(false, $invalido);
 				}
 				return $this->responder(true, 'Login realizado', ['NewToken' => $this->gerarToken($user['ID'])]);
-			}else{
+			} else {
 				return $this->responder(false, $invalido);
 			}
 		}
@@ -141,33 +152,28 @@ class Controller extends CI_Controller
 		//procura no banco de dados
 		$VerificarUser = $this->Toostao_model->buscar_usuario($emailQuery, "users");
 		$this->VerificarStatusDaConta($VerificarUser["StatusDaConta"]);
-		if ($VerificarUser["status"]) {
-			//2). Cria um codigo de identificação de 6 digitos
-			$codigo = bin2hex(random_bytes(32));
+		//2). Cria um codigo de identificação de 6 digitos
+		$codigo = bin2hex(random_bytes(32));
 
-			//0.1). Salva na tabela changePassword
-			$arrayCodigo = array(
-				'idUser' => $VerificarUser["ID"],
-				'token' => hash('sha256', $codigo),
-				'expirationDate'  => date('Y-m-d H:i:s', strtotime('+1 hour'))
-			);
+		//0.1). Salva na tabela changePassword
+		$arrayCodigo = array(
+			'idUser' => $VerificarUser["ID"],
+			'token' => hash('sha256', $codigo),
+			'expirationDate'  => date('Y-m-d H:i:s', strtotime('+1 hour'))
+		);
 
-			$this->Toostao_model->SalvarCodigoPassword($arrayCodigo);
+		$this->Toostao_model->SalvarCodigo($arrayCodigo, 'changepassword');
 
-			$link = LINK_EMAIL . $codigo;
+		$link = LINK_RESET_SENHA . $codigo;
 
-			//3). Envia para o E-mail que o usuario informou
-			$subject = "Here is your verifcation code teste2";
-			$body = "teste: clique no link para redefinir sua senha:<br>" . $link;
-			$altbody = 'This is the body in plain text for non-HTML mail clients';
-			$email = $this->sendEmail($dados['Email'], $subject, $body, $altbody);
-			if ($email) {
-				return $this->responder(true, "verifique sua caixa de entrada ou ate o spam");
-			}
-		} else {
+		//3). Envia para o E-mail que o usuario informou
+		$subject = "Here is your verifcation code teste2";
+		$body = "teste: clique no link para redefinir sua senha:<br>" . $link;
+		$altbody = 'This is the body in plain text for non-HTML mail clients';
+		$email = $this->sendEmail($dados['Email'], $subject, $body, $altbody);
+		if ($email) {
 			return $this->responder(true, "verifique sua caixa de entrada ou ate o spam");
 		}
-
 		/*
 		4). O usuario informa o codigo
 		5). compara o codigo criado com o que o usuario retornou e se forem iguais o usuario realmente tem aquele email
@@ -205,7 +211,7 @@ class Controller extends CI_Controller
 	{
 		$json = file_get_contents('php://input');
 		$dados = json_decode($json, true);
-
+		//bobinobis
 		if (
 			!preg_match(PASSWORD_REQUIRED, $dados["Senha"]) ||
 			strlen($dados["Senha"]) < 12 ||
@@ -235,13 +241,15 @@ class Controller extends CI_Controller
 							$body = "<h1>senha redefinida com sucesso</h1>";
 							$altbody = 'senha redefinida com sucesso';
 							$this->sendEmail($Senhaigual["Email"], $subject, $body, $altbody);
-							$this->Toostao_model->updateIsValidCodigoPassword($Senhaigual["ID"]);
+							$where = array('idUser', $Senhaigual["ID"]);
+							$update = array('isValid' => 0);
+							$this->Toostao_model->updateStatus($where, $update, 'changepassword');
 							return $this->responder(true, 'senha trocada');
 						} else {
 							return $this->responder(false, 'erro ao trocar a senha');
 						}
 					} else {
-						return $this->responder(false, 'codigo invalido');
+						return $this->responder(false, 'Tempo expirado');
 					}
 				} else {
 					return $this->responder(false, 'senha igual a anterior');
@@ -250,15 +258,54 @@ class Controller extends CI_Controller
 				return $this->responder(false, 'as senhas não batem');
 			}
 		} else {
-			return $this->responder(false, 'codigo invalido');
+			return $this->responder(false, 'Tempo expirado');
 		}
 	} /////  OK
+
+	public function ValidarEmail()
+	{
+		$json = file_get_contents('php://input');
+		$dados = json_decode($json, true);
+
+		$indice = ["StatusDaContaToken" => $dados['token']];
+
+		$user = $this->Toostao_model->buscar_usuario($indice, "users");
+
+		$where = array('ID', $user["ID"]);
+		$update = array('StatusDaConta' => "1");
+
+		if ($user == false) {
+			$this->responder(false, "codigo invalido");
+		} else {
+			$this->Toostao_model->updateStatus($where, $update, "users");
+			$subject = "seu email foi verificado";
+			$body = "seu email foi verificado com sucesso";
+			$altbody = 'This is the body in plain text for non-HTML mail clients';
+
+			$this->sendEmail($user['Email'], $subject, $body, $altbody);
+			return $this->responder(true, "conta verificada");
+		}
+	}
+
+	public function viewValidarEmail()
+	{
+		$token = $this->input->get('token');
+		if (empty($token)) {
+			exit;
+		}
+		return $this->load->view('ValidarEmail_view', ['token' => $token]);
+	}
+
+	////////////////////////////////////
+	/*Private function*/
+	////////////////////////////////////
 
 	private function responder(bool $status, string $mensagem, array $extra = [])
 	{
 		if (!$status) {
 			http_response_code(400);
 		}
+		//Ropopinpim. Author: Kennedy Roberto
 		header('Content-Type: application/json');
 		echo json_encode(array_merge([
 			'status'   => $status,
@@ -304,14 +351,15 @@ class Controller extends CI_Controller
 		try {
 			$result = $resend->emails->send([
 				'from' => 'onboarding@resend.dev',
-				'to' => 'vinialfinito@gmail.com',
+				'to' => 'vinialfinito@gmail.com'/*$email*/,
 				'subject' => $subject,
 				'html' => $body,
 				'text' => $altbody
 			]);
 			return [true, $result];
 		} catch (Exception $e) {
-			return $this->responder(false, "Message could not be sents." . htmlspecialchars($e->getMessage()));
+			$erro = [htmlspecialchars($e->getMessage())];
+			return $this->responder(false, "Nao foi possivel enviar o email", $erro);
 		}
 	}
 

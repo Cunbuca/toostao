@@ -21,7 +21,7 @@ class Toostao_model extends CI_Model
 
             if ($queryName->num_rows() === 0) {
                 $nomeAvailable = false;
-                } else {
+            } else {
                 $nomeAvailable = true;
             }
         }
@@ -63,6 +63,7 @@ class Toostao_model extends CI_Model
         if (!$query->row()) {
             return [
                 'status' => false,
+                "erro" => $query->err
             ];
         } else {
             return [
@@ -76,9 +77,15 @@ class Toostao_model extends CI_Model
         }
     } /////  OK
 
-    public function SalvarCodigoPassword($codigo)
+    public function AdicionarCodigo(array $codigo, String $table, array $se)
     {
-        $this->db->insert('changepassword', $codigo);
+        $this->db->where($se);
+        $this->db->update($table, $codigo);
+    } /////  OK
+
+    public function SalvarCodigo(array $codigo, String $table)
+    {
+        $this->db->insert($table, $codigo);
     } /////  OK
 
     public function GetCodigoPassword($ID)
@@ -106,14 +113,25 @@ class Toostao_model extends CI_Model
         }
     } /////  OK
 
-    public function updateIsValidCodigoPassword(String $idUser)
+    public function updateStatus(array $where, array $update, string $tabela)
     {
-        $this->db->where('idUser', $idUser);
-        $this->db->order_by('id', 'DESC');
+        $this->db->where($where[0], $where[1]);
+        $this->db->order_by($where[0], 'DESC');
         $this->db->limit(1);
-        $this->db->update('changepassword', [
-            'isValid' => 0
-        ]);
+        $this->db->update($tabela, $update);
+    } /////  OK
+
+    public function updateStatusUser($Senha, $email)
+    {
+        $this->db->where($where);
+        $this->db->limit(1);
+        $this->db->update($tabela, $update);
+
+        if (!$this->db->affected_rows() > 0) {
+            return false;
+        } else {
+            return true;
+        }
     } /////  OK
 
     public function verifyIsValidCodigoPassword(String $idUser)
