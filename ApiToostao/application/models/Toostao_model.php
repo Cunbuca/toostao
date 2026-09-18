@@ -121,19 +121,6 @@ class Toostao_model extends CI_Model
         $this->db->update($tabela, $update);
     } /////  OK
 
-    public function updateStatusUser($Senha, $email)
-    {
-        $this->db->where($where);
-        $this->db->limit(1);
-        $this->db->update($tabela, $update);
-
-        if (!$this->db->affected_rows() > 0) {
-            return false;
-        } else {
-            return true;
-        }
-    } /////  OK
-
     public function verifyIsValidCodigoPassword(String $idUser)
     {
         $registro = $this->db
