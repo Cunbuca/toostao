@@ -16,11 +16,6 @@
 		"resend/resend-php": "*",
 		"zircote/swagger-php": "*"
 	},
-	"autoload": {
-    	"classmap": [
-        	"application/controllers/"
-    	]
-	},
 	"suggest": {
 		"paragonie/random_compat": "Provides better randomness in PHP 5.x"
 	},
