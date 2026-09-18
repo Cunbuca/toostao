@@ -864,7 +864,7 @@ class Controller extends CI_Controller
 	}
 
 	////////////////////////////////////
-	/*Private function*/
+	/*Private function (Funcionam)*/
 	////////////////////////////////////
 
 	private function responder(bool $status, string $mensagem, array $extra = [])
