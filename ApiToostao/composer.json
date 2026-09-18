@@ -13,7 +13,13 @@
 	"require": {
 		"php": ">=5.3.7",
 		"firebase/php-jwt": "^7.1",
-		"resend/resend-php": "*"
+		"resend/resend-php": "*",
+		"zircote/swagger-php": "*"
+	},
+	"autoload": {
+    	"classmap": [
+        	"application/controllers/"
+    	]
 	},
 	"suggest": {
 		"paragonie/random_compat": "Provides better randomness in PHP 5.x"
@@ -24,9 +30,6 @@
 			"phpunit --color=always --coverage-text --configuration tests/travis/sqlite.phpunit.xml"
 		],
 		"post-install-cmd": [
-			"sed -i s/name{0}/name[0]/ vendor/mikey179/vfsstream/src/main/php/org/bovigo/vfs/vfsStream.php"
-		],
-		"post-update-cmd": [
 			"sed -i s/name{0}/name[0]/ vendor/mikey179/vfsstream/src/main/php/org/bovigo/vfs/vfsStream.php"
 		]
 	},

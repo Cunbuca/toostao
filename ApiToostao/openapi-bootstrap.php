@@ -1,0 +1,23 @@
+<?php
+// openapi-bootstrap.php
+
+define('BASEPATH', __DIR__ . '/system/');
+define('APPPATH', __DIR__ . '/application/');
+define('ENVIRONMENT', 'development');
+
+// Valores fake só para permitir a análise estática (não afeta a app real)
+$_ENV['JWT_SECRET'] = 'fake';
+$_ENV['LINK_VALIDAR_EMAIL'] = 'fake';
+$_ENV['LINK_RESET_SENHA'] = 'fake';
+$_ENV['RESEND_MAIL_API_KEY'] = 'fake';
+$_ENV['PRODUCTION_EMAIL'] = 'fake@fake.com';
+
+if (!class_exists('CI_Controller')) {
+    class CI_Controller {}
+}
+if (!class_exists('MY_Controller')) {
+    class MY_Controller extends CI_Controller {}
+}
+if (!class_exists('CI_Model')) {
+    class CI_Model {}
+}
