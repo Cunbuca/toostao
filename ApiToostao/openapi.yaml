@@ -5,7 +5,7 @@ info:
   contact:
     name: 'Suporte Técnico Toostão'
     email: sandh.toostao@gmail.com
-  version: '1.0-Jormungandr'
+  version: 1.0-Jormungandr
 servers:
   -
     url: 'https://toostao.up.railway.app/'
@@ -57,7 +57,7 @@ paths:
                   minLength: 12
               type: object
       responses:
-        '201':
+        '200':
           description: 'Cadastro realizado com sucesso'
           content:
             application/json:
@@ -215,6 +215,14 @@ paths:
                 properties:
                   mensagem: { type: string, example: 'preencha os campos corretamente' }
                 type: object
+        '401':
+          description: 'Não autorizado (E-mail da conta ainda não foi verificado)'
+          content:
+            application/json:
+              schema:
+                properties:
+                  mensagem: { type: string, example: 'email ainda nao verificado' }
+                type: object
         '502':
           description: 'Falha na comunicação com o provedor de e-mail externo'
           content:
@@ -297,13 +305,20 @@ paths:
                   summary: 'Reutilização de senha antiga'
                   value: { mensagem: 'senha igual a anterior' }
         '401':
-          description: 'Não autorizado (Token de redefinição inválido ou com tempo expirado)'
+          description: 'Não autorizado (Token de redefinição inválido, expirado ou conta não verificada)'
           content:
             application/json:
               schema:
                 properties:
-                  mensagem: { type: string, example: 'Tempo expirado' }
+                  mensagem: { type: string }
                 type: object
+              examples:
+                tempoExpirado:
+                  summary: 'Token de redefinição expirou'
+                  value: { mensagem: 'Tempo expirado' }
+                contaNaoVerificada:
+                  summary: 'E-mail da conta ainda não validado'
+                  value: { mensagem: 'email ainda nao verificado' }
         '422':
           description: 'Entidade processável (Senha enviada não atende aos requisitos mínimos de segurança)'
           content:
@@ -349,6 +364,14 @@ paths:
               schema:
                 properties:
                   mensagem: { type: string, example: 'conta verificada' }
+                type: object
+        '400':
+          description: 'Requisição inválida (A conta já foi validada anteriormente)'
+          content:
+            application/json:
+              schema:
+                properties:
+                  mensagem: { type: string, example: 'a conta ja foi verificada antes' }
                 type: object
         '401':
           description: 'Falha de autorização (O token fornecido é inválido, foi malformado ou não existe no banco)'

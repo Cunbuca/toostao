@@ -8,6 +8,14 @@ define('RESEND_MAIL_API_KEY', $_ENV['RESEND_MAIL_API_KEY']);
 define('PRODUCTION_EMAIL', $_ENV['PRODUCTION_EMAIL']);
 define('PASSWORD_REQUIRED', '/^(?=.*[a-zA-Z])(?=.*\d)(?=.*[!@#$%^&*(),.?":{}|<>_#\-+=§\[\]]).+$/');
 
+// Define o codigo de respostas HTTP
+define('HTTP_OK', 200);
+define('HTTP_BAD_REQUEST', 400);
+define('HTTP_UNAUTHORIZED', 401);
+define('HTTP_CONFLICT', 409);
+define('HTTP_UNPROCESSABLE_ENTITY', 422);
+define('HTTP_INTERNAL_SERVER_ERROR', 500);
+
 date_default_timezone_set('America/Sao_Paulo');
 
 use Firebase\JWT\JWT;
@@ -120,7 +128,7 @@ class Controller extends CI_Controller
 		),
 		responses: [
 			new OA\Response(
-				response: 201,
+				response: HTTP_OK,
 				description: 'Cadastro realizado com sucesso',
 				content: new OA\JsonContent(
 					properties: [
@@ -133,7 +141,7 @@ class Controller extends CI_Controller
 				)
 			),
 			new OA\Response(
-				response: 500,
+				response: HTTP_INTERNAL_SERVER_ERROR,
 				description: 'Erro interno do servidor ao salvar registro',
 				content: new OA\JsonContent(
 					properties: [
@@ -146,7 +154,7 @@ class Controller extends CI_Controller
 				)
 			),
 			new OA\Response(
-				response: 409,
+				response: HTTP_CONFLICT,
 				description: 'Conflito (Dados já existentes no banco)',
 				content: new OA\JsonContent(
 					properties: [
@@ -167,7 +175,7 @@ class Controller extends CI_Controller
 				)
 			),
 			new OA\Response(
-				response: 422,
+				response: HTTP_UNPROCESSABLE_ENTITY,
 				description: 'Falha de validação dos dados enviados',
 				content: new OA\JsonContent(
 					properties: [
@@ -188,7 +196,7 @@ class Controller extends CI_Controller
 				)
 			),
 			new OA\Response(
-				response: 400,
+				response: HTTP_BAD_REQUEST,
 				description: 'Requisição inválida (Campos obrigatórios vazios ou ausentes)',
 				content: new OA\JsonContent(
 					properties: [
@@ -209,7 +217,7 @@ class Controller extends CI_Controller
 		$dados = json_decode($json, true);
 
 		if (empty($dados)) {
-			return $this->responder(400, 'preencha todos os campos');
+			return $this->responder(HTTP_BAD_REQUEST, 'preencha todos os campos');
 		}
 
 		$codigo = bin2hex(random_bytes(32));
@@ -228,7 +236,7 @@ class Controller extends CI_Controller
 			(strlen($dados['usuario']) < 2 || strlen($dados['usuario']) > 20) ||
 			(strlen($dados['Email']) < 2 || strlen($dados['Email']) > 100)
 		) {
-			return $this->responder(422, 'Nome, nome de usuário ou email inválidos');
+			return $this->responder(HTTP_UNPROCESSABLE_ENTITY, 'Nome, nome de usuário ou email inválidos');
 		}
 
 		if (
@@ -236,27 +244,27 @@ class Controller extends CI_Controller
 			strlen($dados["senha"]) < 12 ||
 			strlen($dados["senha"]) > 100
 		) {
-			return $this->responder(422, 'Senha fraca ou inválida');
+			return $this->responder(HTTP_UNPROCESSABLE_ENTITY, 'Senha fraca ou inválida');
 		}
 
 		$available = $this->Toostao_model->verify_users_existence($dados['usuario'], $dados['Email']);
 		if ($available[1]) {
-			return $this->responder(409, 'Email ja cadastrado');
+			return $this->responder(HTTP_CONFLICT, 'Email ja cadastrado');
 		} else if ($available[0]) {
-			return $this->responder(409, 'Usuário ja cadastrado');
+			return $this->responder(HTTP_CONFLICT, 'Usuário ja cadastrado');
 		} else {
 			$this->Toostao_model->cadastro_model($dadosUsuario);
 			$verify = $this->Toostao_model->verify_user_creation($dados['usuario']);
 
 			if ($verify->num_rows() === 0) {
-				return $this->responder(500, 'Erro ao criar usuário');
+				return $this->responder(HTTP_INTERNAL_SERVER_ERROR, 'Erro ao criar usuário');
 			} else {
 				$subject = "confirme o email";
 				$body = "teste: clique no link para confirmar seu email:<br>" . LINK_VALIDAR_EMAIL . $codigo . "<br>caso não tenha sido voce não clique no link";
 				$altbody = 'This is the body in plain text for non-HTML mail clients';
 				$email = $this->sendEmail($dados['Email'], $subject, $body, $altbody);
 				if ($email) {
-					return $this->responder(200, "Cadastro realizado, verifique sua caixa de entrada ou ate o spam para confirmar o email");
+					return $this->responder(HTTP_OK, "Cadastro realizado, verifique sua caixa de entrada ou ate o spam para confirmar o email");
 				}
 			}
 		}
@@ -299,7 +307,7 @@ class Controller extends CI_Controller
 		),
 		responses: [
 			new OA\Response(
-				response: 200,
+				response: HTTP_OK,
 				description: 'Login realizado com sucesso em qualquer uma das duas formas de autenticação',
 				content: new OA\JsonContent(
 					properties: [
@@ -317,7 +325,7 @@ class Controller extends CI_Controller
 				)
 			),
 			new OA\Response(
-				response: 400,
+				response: HTTP_BAD_REQUEST,
 				description: 'Requisição inválida (Campos obrigatórios ausentes quando o token não é fornecido)',
 				content: new OA\JsonContent(
 					properties: [
@@ -330,7 +338,7 @@ class Controller extends CI_Controller
 				)
 			),
 			new OA\Response(
-				response: 401,
+				response: HTTP_UNAUTHORIZED,
 				description: 'Falha de Autenticação (Credenciais incorretas ou token inválido/expirado)',
 				content: new OA\JsonContent(
 					properties: [
@@ -380,10 +388,10 @@ class Controller extends CI_Controller
 			$indice = ["ID" => $validarToken['sub']];
 			$user = $this->Toostao_model->buscar_usuario($indice, "users");
 			$this->VerificarStatusDaConta($user["StatusDaConta"]);
-			return $this->responder(200, 'Login realizado', ['NewToken' => $this->gerarToken($validarToken['sub'])]);
+			return $this->responder(HTTP_OK, 'Login realizado', ['NewToken' => $this->gerarToken($validarToken['sub'])]);
 		} else {
 			if (empty($dados)) {
-				return $this->responder(400, 'preencha todos os campos');
+				return $this->responder(HTTP_BAD_REQUEST, 'preencha todos os campos');
 			} else {
 				$userExistence = $this->Toostao_model->verify_users_existence(null, $dados['Email']);
 				if ($userExistence[1]) {
@@ -391,19 +399,19 @@ class Controller extends CI_Controller
 					$user = $this->Toostao_model->buscar_usuario($indice, "users");
 					$this->VerificarStatusDaConta($user["StatusDaConta"]);
 					if (empty($email) || empty($senhaDigitada)) {
-						return $this->responder(400, 'preencha os campos email e senha');
+						return $this->responder(HTTP_BAD_REQUEST, 'preencha os campos email e senha');
 					}
 
 					if (!$user) {
-						return $this->responder(401, $invalido);
+						return $this->responder(HTTP_UNAUTHORIZED, $invalido);
 					}
 
 					if (!password_verify($senhaDigitada, $user['senha'])) {
-						return $this->responder(401, $invalido);
+						return $this->responder(HTTP_UNAUTHORIZED, $invalido);
 					}
-					return $this->responder(200, 'Login realizado', ['NewToken' => $this->gerarToken($user['ID'])]);
+					return $this->responder(HTTP_OK, 'Login realizado', ['NewToken' => $this->gerarToken($user['ID'])]);
 				} else {
-					return $this->responder(401, $invalido);
+					return $this->responder(HTTP_UNAUTHORIZED, $invalido);
 				}
 			}
 		}
@@ -432,7 +440,7 @@ class Controller extends CI_Controller
 		),
 		responses: [
 			new OA\Response(
-				response: 200,
+				response: HTTP_OK,
 				description: 'E-mail de recuperação enviado com sucesso',
 				content: new OA\JsonContent(
 					properties: [
@@ -445,7 +453,7 @@ class Controller extends CI_Controller
 				)
 			),
 			new OA\Response(
-				response: 400,
+				response: HTTP_BAD_REQUEST,
 				description: 'Requisição inválida (Corpo vazio ou campo de e-mail ausente)',
 				content: new OA\JsonContent(
 					properties: [
@@ -453,6 +461,19 @@ class Controller extends CI_Controller
 							property: 'mensagem',
 							type: 'string',
 							example: 'preencha os campos corretamente'
+						)
+					]
+				)
+			),
+			new OA\Response(
+				response: HTTP_UNAUTHORIZED,
+				description: 'Não autorizado (E-mail da conta ainda não foi verificado)',
+				content: new OA\JsonContent(
+					properties: [
+						new OA\Property(
+							property: 'mensagem',
+							type: 'string',
+							example: 'email ainda nao verificado'
 						)
 					]
 				)
@@ -491,7 +512,7 @@ class Controller extends CI_Controller
 		$dados = json_decode($json, true);
 
 		if (!$dados) {
-			return $this->responder(400, 'preencha os campos corretamente');
+			return $this->responder(HTTP_BAD_REQUEST, 'preencha os campos corretamente');
 		}
 
 		$emailQuery = ["Email" => $dados['Email']];
@@ -520,7 +541,7 @@ class Controller extends CI_Controller
 		$altbody = 'This is the body in plain text for non-HTML mail clients';
 		$email = $this->sendEmail($dados['Email'], $subject, $body, $altbody);
 		if ($email) {
-			return $this->responder(200, "verifique sua caixa de entrada ou ate o spam");
+			return $this->responder(HTTP_OK, "verifique sua caixa de entrada ou ate o spam");
 		}
 		/*
 		4). O usuario informa o codigo
@@ -581,7 +602,7 @@ class Controller extends CI_Controller
 		),
 		responses: [
 			new OA\Response(
-				response: 200,
+				response: HTTP_OK,
 				description: 'Senha redefinida com sucesso',
 				content: new OA\JsonContent(
 					properties: [
@@ -594,7 +615,7 @@ class Controller extends CI_Controller
 				)
 			),
 			new OA\Response(
-				response: 400,
+				response: HTTP_BAD_REQUEST,
 				description: 'Requisição inválida por falha nas regras de negócio ou de consistência',
 				content: new OA\JsonContent(
 					properties: [
@@ -618,20 +639,31 @@ class Controller extends CI_Controller
 				)
 			),
 			new OA\Response(
-				response: 401,
-				description: 'Não autorizado (Token de redefinição inválido ou com tempo expirado)',
+				response: HTTP_UNAUTHORIZED,
+				description: 'Não autorizado (Token de redefinição inválido, expirado ou conta não verificada)',
 				content: new OA\JsonContent(
 					properties: [
 						new OA\Property(
 							property: 'mensagem',
-							type: 'string',
-							example: 'Tempo expirado'
+							type: 'string'
+						)
+					],
+					examples: [
+						new OA\Examples(
+							example: 'tempoExpirado',
+							summary: 'Token de redefinição expirou',
+							value: ['mensagem' => 'Tempo expirado']
+						),
+						new OA\Examples(
+							example: 'contaNaoVerificada',
+							summary: 'E-mail da conta ainda não validado',
+							value: ['mensagem' => 'email ainda nao verificado']
 						)
 					]
 				)
 			),
 			new OA\Response(
-				response: 422,
+				response: HTTP_UNPROCESSABLE_ENTITY,
 				description: 'Entidade processável (Senha enviada não atende aos requisitos mínimos de segurança)',
 				content: new OA\JsonContent(
 					properties: [
@@ -644,7 +676,7 @@ class Controller extends CI_Controller
 				)
 			),
 			new OA\Response(
-				response: 500,
+				response: HTTP_INTERNAL_SERVER_ERROR,
 				description: 'Erro interno no banco de dados ao tentar persistir a nova senha',
 				content: new OA\JsonContent(
 					properties: [
@@ -669,7 +701,7 @@ class Controller extends CI_Controller
 			strlen($dados["Senha"]) < 12 ||
 			strlen($dados["Senha"]) > 100
 		) {
-			return $this->responder(422, 'senha fraca');
+			return $this->responder(HTTP_UNPROCESSABLE_ENTITY, 'senha fraca');
 		}
 
 		$Senha = password_hash($dados["Senha"], PASSWORD_DEFAULT);
@@ -696,21 +728,21 @@ class Controller extends CI_Controller
 							$where = array('idUser', $Senhaigual["ID"]);
 							$update = array('isValid' => 0);
 							$this->Toostao_model->updateStatus($where, $update, 'changepassword');
-							return $this->responder(200, 'senha trocada');
+							return $this->responder(HTTP_OK, 'senha trocada');
 						} else {
-							return $this->responder(500, 'erro ao trocar a senha');
+							return $this->responder(HTTP_INTERNAL_SERVER_ERROR, 'erro ao trocar a senha');
 						}
 					} else {
-						return $this->responder(401, 'Tempo expirado');
+						return $this->responder(HTTP_UNAUTHORIZED, 'Tempo expirado');
 					}
 				} else {
-					return $this->responder(400, 'senha igual a anterior');
+					return $this->responder(HTTP_BAD_REQUEST, 'senha igual a anterior');
 				}
 			} else {
-				return $this->responder(400, 'as senhas não batem');
+				return $this->responder(HTTP_BAD_REQUEST, 'as senhas não batem');
 			}
 		} else {
-			return $this->responder(401, 'Tempo expirado');
+			return $this->responder(HTTP_UNAUTHORIZED, 'Tempo expirado');
 		}
 	}
 
@@ -738,7 +770,7 @@ class Controller extends CI_Controller
 		),
 		responses: [
 			new OA\Response(
-				response: 200,
+				response: HTTP_OK,
 				description: 'Conta de usuário ativada e verificada com sucesso',
 				content: new OA\JsonContent(
 					properties: [
@@ -751,7 +783,20 @@ class Controller extends CI_Controller
 				)
 			),
 			new OA\Response(
-				response: 401,
+				response: HTTP_BAD_REQUEST,
+				description: 'Requisição inválida (A conta já foi validada anteriormente)',
+				content: new OA\JsonContent(
+					properties: [
+						new OA\Property(
+							property: 'mensagem',
+							type: 'string',
+							example: 'a conta ja foi verificada antes'
+						)
+					]
+				)
+			),
+			new OA\Response(
+				response: HTTP_UNAUTHORIZED,
 				description: 'Falha de autorização (O token fornecido é inválido, foi malformado ou não existe no banco)',
 				content: new OA\JsonContent(
 					properties: [
@@ -775,21 +820,25 @@ class Controller extends CI_Controller
 
 		$user = $this->Toostao_model->buscar_usuario($indice, "users");
 		if ($user["status"] == false) {
-			$this->responder(401, "codigo invalido");
+			$this->responder(HTTP_UNAUTHORIZED, "codigo invalido");
 		} else {
-			$where = array('ID', $user["ID"]);
-			$update = array('StatusDaConta' => "1");
+			if ($user["StatusDaConta"] == 0) {
+				$where = array('ID', $user["ID"]);
+				$update = array('StatusDaConta' => "1");
 
-			if ($user == false) {
-				$this->responder(401, "codigo invalido");
+				if ($user == false) {
+					$this->responder(HTTP_UNAUTHORIZED, "codigo invalido");
+				} else {
+					$this->Toostao_model->updateStatus($where, $update, "users");
+					$subject = "seu email foi verificado";
+					$body = "seu email foi verificado com sucesso";
+					$altbody = 'This is the body in plain text for non-HTML mail clients';
+
+					$this->sendEmail($user['Email'], $subject, $body, $altbody);
+					return $this->responder(HTTP_OK, "conta verificada");
+				}
 			} else {
-				$this->Toostao_model->updateStatus($where, $update, "users");
-				$subject = "seu email foi verificado";
-				$body = "seu email foi verificado com sucesso";
-				$altbody = 'This is the body in plain text for non-HTML mail clients';
-
-				$this->sendEmail($user['Email'], $subject, $body, $altbody);
-				return $this->responder(200, "conta verificada");
+				return $this->responder(HTTP_BAD_REQUEST, "a conta ja foi verificada antes");
 			}
 		}
 	}
@@ -813,7 +862,7 @@ class Controller extends CI_Controller
 		],
 		responses: [
 			new OA\Response(
-				response: 200,
+				response: HTTP_OK,
 				description: 'Página HTML carregada com sucesso.'
 			)
 		]
@@ -826,7 +875,7 @@ class Controller extends CI_Controller
 		if (empty($token)) {
 			exit;
 		}
-		http_response_code(200);
+		http_response_code(HTTP_OK);
 		return $this->load->view('ValidarEmail_view', ['token' => $token]);
 	}
 
@@ -849,7 +898,7 @@ class Controller extends CI_Controller
 		],
 		responses: [
 			new OA\Response(
-				response: 200,
+				response: HTTP_OK,
 				description: 'Página HTML do formulário de nova senha ou página de erro carregada com sucesso.'
 			)
 		]
@@ -864,7 +913,7 @@ class Controller extends CI_Controller
 		}
 		$userId = $this->Toostao_model->getUserIdByTokenHash(hash('sha256', $token));
 		if ($userId) {
-			http_response_code(200);
+			http_response_code(HTTP_OK);
 			return $this->load->view('resetPassword_view', ['token' => $token, 'userId' => $userId]);
 		}
 		return $this->load->view('erroResetPassword_view');
@@ -888,11 +937,10 @@ class Controller extends CI_Controller
 			$decoded = (array) JWT::decode($token, new Key(JWT_SECRET, 'HS256'));
 			return $decoded;
 		} catch (ExpiredException $e) {
-			http_response_code(401);
-			$this->responder(401, "Token expirado");
+			$this->responder(HTTP_UNAUTHORIZED, "Token expirado");
 			exit;
 		} catch (\Exception $e) {
-			$this->responder(401, "Token invalido");
+			$this->responder(HTTP_UNAUTHORIZED, "Token invalido");
 			exit;
 		}
 	}
@@ -935,7 +983,7 @@ class Controller extends CI_Controller
 	private function VerificarStatusDaConta(string $StatusDaConta)
 	{
 		if ($StatusDaConta == 0) {
-			$this->responder(401, "email ainda nao verificado");
+			$this->responder(HTTP_UNAUTHORIZED, "email ainda nao verificado");
 			exit;
 		} else {
 			return true;
