@@ -6,7 +6,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Redefinir Senha</title>
+    <title>Validar e-mail</title>
     <style>
         * {
             margin: 0;
@@ -187,27 +187,14 @@
             </svg>
         </div>
 
-        <h1>Redefinir senha</h1>
-        <p class="subtitle">Crie uma nova senha segura para acessar sua conta.</p>
+        <h1>Validar e-mail</h1>
+        <p class="subtitle">Valide seu E-mail para poder usar a aplicação.</p>
 
         <form id="form-redefinir">
             <input type="hidden" id="token" value="<?= htmlspecialchars($token) ?>">
-            <input type="hidden" id="userId" value="<?= htmlspecialchars($userId) ?>">
 
-            <div class="field">
-                <label for="nova_senha">Nova senha</label>
-                <input type="password" id="nova_senha" placeholder="Digite a nova senha" required minlength="8">
-            </div>
-
-            <div class="field">
-                <label for="confirmar_senha">Confirmar nova senha</label>
-                <input type="password" id="confirmar_senha" placeholder="Repita a nova senha" required minlength="8">
-                <small id="mismatch-hint" class="mismatch" style="display:none;">As senhas não coincidem.</small>
-            </div>
-
-            <button type="submit" id="btn-submit">Redefinir senha</button>
+            <button type="submit" id="btn-submit">Validar e-mail</button>
         </form>
-
         <div class="message" id="message"></div>
     </div>
 
@@ -227,62 +214,42 @@
         }
 
         form.addEventListener('submit', async function(e) {
-                    e.preventDefault();
-                    hideMessage();
-                    mismatchHint.style.display = 'none';
+            const token = document.getElementById('token').value;
+            e.preventDefault();
+            hideMessage();
 
-                    const token = document.getElementById('token').value;
-                    const userId = document.getElementById('userId').value;
-                    const senhaObj = document.getElementById('nova_senha');
-                    const senha = document.getElementById('nova_senha').value;
-                    const senha2Obj = document.getElementById('confirmar_senha');
-                    const senha2 = document.getElementById('confirmar_senha').value;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span>Validando...';
+            try {
+                const res = await fetch('<?= base_url('Controller/ValidarEmail') ?>', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        token: "123"
+                    })
+                });
 
-                    if (senha !== senha2) {
-                        mismatchHint.style.display = 'block';
-                        return;
-                    }
+                const data = await res.json();
 
-                    btn.disabled = true;
-                    btn.innerHTML = '<span class="spinner"></span>Redefinindo...';
-
-                    try {
-                        const res = await fetch('<?= base_url('Controller/ResetPassword') ?>', {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json'
-                            },
-                            body: JSON.stringify({
-                                token: token,
-                                Senha: senha,
-                                Senha2: senha2,
-                                userId: userId
-                            })
-                        });
-
-                        const data = await res.json();
-
-                            if (data.status === true) {
-                                showMessage(data.mensagem || 'Senha redefinida com sucesso! Você já pode fazer login.', 'success');
-                                form.reset();
-                                btn.innerHTML = '';
-                                btn.hidden = true;
-                                senha2Obj.value = "•".repeat(senha.length);
-                                senhaObj.value = "•".repeat(senha.length);
-                                senha2Obj.disabled = true;
-                                senhaObj.disabled = true;
-                            } else {
-                                showMessage(data.mensagem || 'Não foi possível redefinir sua senha. Tente novamente.', 'error');
-                                btn.disabled = false;
-                                btn.innerHTML = 'Redefinir senha';
-                            }
-                        }
-                        catch (err) {
-                            showMessage('Erro de conexão com o servidor. Tente novamente.', 'error');
-                            btn.disabled = false;
-                            btn.innerHTML = 'Redefinir senha';
-                        }
-                    });
+                if (data.status == 200) {
+                    showMessage(data.mensagem || 'E-mail validado com sucesso! Você já pode fazer login.', 'success');
+                    form.reset();
+                    btn.innerHTML = '';
+                    btn.hidden = true;
+                } else {
+                    showMessage(data.mensagem || 'Não foi possível Validar seu e-mail. Tente novamente.', 'error');
+                    btn.disabled = false;
+                    btn.innerHTML = 'Validar e-mail';
+                }
+            } catch (err) {
+                showMessage('Erro de conexão com o servidor. Tente novamente.', 'error');
+                btn.disabled = false;
+                btn.innerHTML = 'Validar e-mail';
+            }
+        });
     </script>
 </body>
+
 </html>

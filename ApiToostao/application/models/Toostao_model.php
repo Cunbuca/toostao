@@ -60,10 +60,11 @@ class Toostao_model extends CI_Model
         $this->db->where($indice);
         $this->db->limit(1);
         $query = $this->db->get($tabela);
+        echo($this->db->error()['message']);
         if (!$query->row()) {
             return [
                 'status' => false,
-                "erro" => $query->err
+                'erro' => $this->db->error()['message']
             ];
         } else {
             return [

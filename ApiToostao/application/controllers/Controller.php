@@ -774,20 +774,23 @@ class Controller extends CI_Controller
 		$indice = ["StatusDaContaToken" => $dados['token']];
 
 		$user = $this->Toostao_model->buscar_usuario($indice, "users");
-
-		$where = array('ID', $user["ID"]);
-		$update = array('StatusDaConta' => "1");
-
-		if ($user == false) {
+		if ($user["status"] == false) {
 			$this->responder(401, "codigo invalido");
 		} else {
-			$this->Toostao_model->updateStatus($where, $update, "users");
-			$subject = "seu email foi verificado";
-			$body = "seu email foi verificado com sucesso";
-			$altbody = 'This is the body in plain text for non-HTML mail clients';
+			$where = array('ID', $user["ID"]);
+			$update = array('StatusDaConta' => "1");
 
-			$this->sendEmail($user['Email'], $subject, $body, $altbody);
-			return $this->responder(200, "conta verificada");
+			if ($user == false) {
+				$this->responder(401, "codigo invalido");
+			} else {
+				$this->Toostao_model->updateStatus($where, $update, "users");
+				$subject = "seu email foi verificado";
+				$body = "seu email foi verificado com sucesso";
+				$altbody = 'This is the body in plain text for non-HTML mail clients';
+
+				$this->sendEmail($user['Email'], $subject, $body, $altbody);
+				return $this->responder(200, "conta verificada");
+			}
 		}
 	}
 
