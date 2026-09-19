@@ -929,7 +929,7 @@ class Controller extends CI_Controller
 			return [true, $result];
 		} catch (Exception $e) {
 			$erro = [htmlspecialchars($e->getMessage())];
-			return $this->responder(502, "Nao foi possivel enviar o email", $erro);
+			return $this->responder(200, "Nao foi possivel enviar o email", $erro);
 		}
 	}
 
