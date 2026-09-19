@@ -873,7 +873,7 @@ class Controller extends CI_Controller
 
 	private function responder(bool $status, string $mensagem, array $extra = [])
 	{
-		http_response_code(true);
+		http_response_code(200);
 
 		//Ropopinpim. Author: Kennedy Roberto
 
