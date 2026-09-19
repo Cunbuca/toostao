@@ -723,10 +723,10 @@ class Controller extends CI_Controller
 		$codigoUser = $dados["token"];
 
 		$Senhaigual = $this->Toostao_model->buscar_usuario($userId, "users");
-		if ($Senhaigual['status'] == false){
+		if ($Senhaigual['status'] == false) {
 			return $this->responder(HTTP_BAD_REQUEST, "usuario não encontrado");
 		}
-		
+
 		$this->VerificarStatusDaConta($Senhaigual["StatusDaConta"]);
 
 		$codigoDB = $this->Toostao_model->GetCodigoPassword($Senhaigual["ID"]);
@@ -808,7 +808,18 @@ class Controller extends CI_Controller
 						new OA\Property(
 							property: 'mensagem',
 							type: 'string',
-							example: 'a conta ja foi verificada antes'
+						)
+					],
+					examples: [
+						new OA\Examples(
+							example: 'preencha todos os campos',
+							summary: 'o usuario não preencheu todos os campos corretamente',
+							value: ['mensagem' => 'senha igual a anterior']
+						),
+						new OA\Examples(
+							example: 'usuarioNaoEncontrado',
+							summary: 'Usuário não localizado no banco',
+							value: ['mensagem' => 'usuario não encontrado']
 						)
 					]
 				)
@@ -833,10 +844,17 @@ class Controller extends CI_Controller
 	{
 		$json = file_get_contents('php://input');
 		$dados = json_decode($json, true);
+		
+		if (empty($dados["token"])) {
+			return $this->responder(HTTP_BAD_REQUEST, 'preencha todos os campos');
+		}
 
 		$indice = ["StatusDaContaToken" => $dados['token']];
 
 		$user = $this->Toostao_model->buscar_usuario($indice, "users");
+		if ($user["status"] == false) {
+			return $this->responder(HTTP_BAD_REQUEST, "usuario não encontrado");
+		}
 		if ($user["status"] == false) {
 			$this->responder(HTTP_UNAUTHORIZED, "codigo invalido");
 		} else {

@@ -377,8 +377,15 @@ paths:
             application/json:
               schema:
                 properties:
-                  mensagem: { type: string, example: 'a conta ja foi verificada antes' }
+                  mensagem: { type: string }
                 type: object
+              examples:
+                'preencha todos os campos':
+                  summary: 'o usuario não preencheu todos os campos corretamente'
+                  value: { mensagem: 'senha igual a anterior' }
+                usuarioNaoEncontrado:
+                  summary: 'Usuário não localizado no banco'
+                  value: { mensagem: 'usuario não encontrado' }
         '401':
           description: 'Falha de autorização (O token fornecido é inválido, foi malformado ou não existe no banco)'
           content:
