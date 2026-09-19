@@ -27,17 +27,17 @@ header('Access-Control-Allow-Headers: Content-Type');
 	version: '1.0-Jormungandr',
 	description: "API Agnóstica desenvolvida em CodeIgniter 3 para o ecossistema do Toostão. Centraliza os fluxos de autenticação, segurança e integração de dados corporativos utilizando tokens JWT para persistência de estado.",
 	contact: new OA\Contact(
-        name: "Suporte Técnico Toostão",
-        email: "sandh.toostao@gmail.com"
-    )
+		name: "Suporte Técnico Toostão",
+		email: "sandh.toostao@gmail.com"
+	)
 )]
 #[OA\Server(
-    url: 'https://toostao.up.railway.app/',
-    description: 'Servidor de Produção (Railway)'
+	url: 'https://toostao.up.railway.app/',
+	description: 'Servidor de Produção (Railway)'
 )]
 #[OA\Server(
-    url: 'http://localhost/toostao/ApiToostao/',
-    description: 'Ambiente de Desenvolvimento Local'
+	url: 'http://localhost/toostao/ApiToostao/',
+	description: 'Ambiente de Desenvolvimento Local'
 )]
 #[OA\Tag(
 	name: 'Autenticação',
@@ -249,14 +249,14 @@ class Controller extends CI_Controller
 			$verify = $this->Toostao_model->verify_user_creation($dados['usuario']);
 
 			if ($verify->num_rows() === 0) {
-				return $this->responder(false, 'Erro ao criar usuário');
+				return $this->responder(500, 'Erro ao criar usuário');
 			} else {
 				$subject = "confirme o email";
 				$body = "teste: clique no link para confirmar seu email:<br>" . LINK_VALIDAR_EMAIL . $codigo . "<br>caso não tenha sido voce não clique no link";
 				$altbody = 'This is the body in plain text for non-HTML mail clients';
 				$email = $this->sendEmail($dados['Email'], $subject, $body, $altbody);
 				if ($email) {
-					return $this->responder(true, "Cadastro realizado, verifique sua caixa de entrada ou ate o spam para confirmar o email");
+					return $this->responder(200, "Cadastro realizado, verifique sua caixa de entrada ou ate o spam para confirmar o email");
 				}
 			}
 		}
@@ -382,26 +382,29 @@ class Controller extends CI_Controller
 			$this->VerificarStatusDaConta($user["StatusDaConta"]);
 			return $this->responder(200, 'Login realizado', ['NewToken' => $this->gerarToken($validarToken['sub'])]);
 		} else {
-			var_dump($dados['Email']);
-			$userExistence = $this->Toostao_model->verify_users_existence(null, $dados['Email']);
-			if ($userExistence[1]) {
-				$indice = ["Email" => $email];
-				$user = $this->Toostao_model->buscar_usuario($indice, "users");
-				$this->VerificarStatusDaConta($user["StatusDaConta"]);
-				if (empty($email) || empty($senhaDigitada)) {
-					return $this->responder(400, 'preencha os campos email e senha');
-				}
+			if (empty($dados)) {
+				return $this->responder(400, 'preencha todos os campos');
+			}else{
+				$userExistence = $this->Toostao_model->verify_users_existence(null, $dados['Email']);
+				if ($userExistence[1]) {
+					$indice = ["Email" => $email];
+					$user = $this->Toostao_model->buscar_usuario($indice, "users");
+					$this->VerificarStatusDaConta($user["StatusDaConta"]);
+					if (empty($email) || empty($senhaDigitada)) {
+						return $this->responder(400, 'preencha os campos email e senha');
+					}
 
-				if (!$user) {
+					if (!$user) {
+						return $this->responder(401, $invalido);
+					}
+
+					if (!password_verify($senhaDigitada, $user['senha'])) {
+						return $this->responder(401, $invalido);
+					}
+					return $this->responder(200, 'Login realizado', ['NewToken' => $this->gerarToken($user['ID'])]);
+				} else {
 					return $this->responder(401, $invalido);
 				}
-
-				if (!password_verify($senhaDigitada, $user['senha'])) {
-					return $this->responder(401, $invalido);
-				}
-				return $this->responder(200, 'Login realizado', ['NewToken' => $this->gerarToken($user['ID'])]);
-			} else {
-				return $this->responder(401, $invalido);
 			}
 		}
 	}
@@ -836,7 +839,7 @@ class Controller extends CI_Controller
 				required: true,
 				description: 'Token de recuperação de senha gerado temporariamente.',
 				schema: new OA\Schema(
-					type: 'string', 
+					type: 'string',
 					example: 'MeuToken'
 				),
 			)
