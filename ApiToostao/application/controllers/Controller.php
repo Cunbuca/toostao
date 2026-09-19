@@ -873,14 +873,12 @@ class Controller extends CI_Controller
 
 	private function responder(bool $status, string $mensagem, array $extra = [])
 	{
-		http_response_code($status);
+		http_response_code(true);
 
 		//Ropopinpim. Author: Kennedy Roberto
 
 		//header('Content-Type: application/json');
-		echo json_encode(array_merge([
-			'mensagem' => $mensagem,
-		], $extra));
+		echo json_encode(array_merge(['mensagem' => $mensagem], $extra));
 	}
 
 	private function validarToken(string $token)
@@ -929,7 +927,7 @@ class Controller extends CI_Controller
 			return [true, $result];
 		} catch (Exception $e) {
 			$erro = [htmlspecialchars($e->getMessage())];
-			return $this->responder(200, "Nao foi possivel enviar o email", $erro);
+			return $this->responder(502, "Nao foi possivel enviar o email", $erro);
 		}
 	}
 
