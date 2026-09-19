@@ -382,6 +382,7 @@ class Controller extends CI_Controller
 			$this->VerificarStatusDaConta($user["StatusDaConta"]);
 			return $this->responder(200, 'Login realizado', ['NewToken' => $this->gerarToken($validarToken['sub'])]);
 		} else {
+			var_dump($dados['Email']);
 			$userExistence = $this->Toostao_model->verify_users_existence(null, $dados['Email']);
 			if ($userExistence[1]) {
 				$indice = ["Email" => $email];
@@ -873,7 +874,7 @@ class Controller extends CI_Controller
 
 		//Ropopinpim. Author: Kennedy Roberto
 
-		header('Content-Type: application/json');
+		//header('Content-Type: application/json');
 		echo json_encode(array_merge([
 			'mensagem' => $mensagem,
 		], $extra));
