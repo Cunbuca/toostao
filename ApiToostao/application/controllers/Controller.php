@@ -6,7 +6,7 @@ define('LINK_VALIDAR_EMAIL', $_ENV['LINK_VALIDAR_EMAIL']);
 define('LINK_RESET_SENHA', $_ENV['LINK_RESET_SENHA']);
 define('RESEND_MAIL_API_KEY', $_ENV['RESEND_MAIL_API_KEY']);
 define('PRODUCTION_EMAIL', $_ENV['PRODUCTION_EMAIL']);
-define('PASSWORD_REQUIRED', '/^(?=.*[a-zA-Z])(?=.*\d)(?=.*[!@#$%^&*(),.?":{}|<>_#\-+=§\[\]]).+$/');
+define('PASSWORD_REQUIRED', '/^(?=.*[a-zA-Z])(?=.*\\d)(?=.*[!@#$%^&*(),.?\":{}|<>_#\\-+=§\\[\\]]).+$/');
 
 // Define o codigo de respostas HTTP
 define('HTTP_OK', 200);
@@ -15,6 +15,7 @@ define('HTTP_UNAUTHORIZED', 401);
 define('HTTP_CONFLICT', 409);
 define('HTTP_UNPROCESSABLE_ENTITY', 422);
 define('HTTP_INTERNAL_SERVER_ERROR', 500);
+define('HTTP_BAD_GATEWAY', 502);
 
 date_default_timezone_set('America/Sao_Paulo');
 
@@ -248,9 +249,9 @@ class Controller extends CI_Controller
 		}
 
 		$available = $this->Toostao_model->verify_users_existence($dados['usuario'], $dados['Email']);
-		if ($available[1]) {
+		if ($available) {
 			return $this->responder(HTTP_CONFLICT, 'Email ja cadastrado');
-		} else if ($available[0]) {
+		} else if ($available) {
 			return $this->responder(HTTP_CONFLICT, 'Usuário ja cadastrado');
 		} else {
 			$this->Toostao_model->cadastro_model($dadosUsuario);
@@ -394,7 +395,7 @@ class Controller extends CI_Controller
 				return $this->responder(HTTP_BAD_REQUEST, 'preencha todos os campos');
 			} else {
 				$userExistence = $this->Toostao_model->verify_users_existence(null, $dados['Email']);
-				if ($userExistence[1]) {
+				if ($userExistence) {
 					$indice = ["Email" => $email];
 					$user = $this->Toostao_model->buscar_usuario($indice, "users");
 					$this->VerificarStatusDaConta($user["StatusDaConta"]);
@@ -479,7 +480,7 @@ class Controller extends CI_Controller
 				)
 			),
 			new OA\Response(
-				response: 502,
+				response: HTTP_BAD_GATEWAY,
 				description: 'Falha na comunicação com o provedor de e-mail externo',
 				content: new OA\JsonContent(
 					properties: [
@@ -634,6 +635,16 @@ class Controller extends CI_Controller
 							example: 'senhaIgualAnterior',
 							summary: 'Reutilização de senha antiga',
 							value: ['mensagem' => 'senha igual a anterior']
+						),
+						new OA\Examples(
+							example: 'preencha todos os campos',
+							summary: 'o usuario não preencheu todos os campos corretamente',
+							value: ['mensagem' => 'senha igual a anterior']
+						),
+						new OA\Examples(
+							example: 'usuarioNaoEncontrado',
+							summary: 'Usuário não localizado no banco',
+							value: ['mensagem' => 'usuario não encontrado']
 						)
 					]
 				)
@@ -695,8 +706,7 @@ class Controller extends CI_Controller
 	{
 		$json = file_get_contents('php://input');
 		$dados = json_decode($json, true);
-
-		if (empty($dados)) {
+		if (empty($dados["Senha"]) || empty($dados["Senha2"]) || empty($dados["token"]) || empty($dados["userId"])) {
 			return $this->responder(HTTP_BAD_REQUEST, 'preencha todos os campos');
 		}
 		//bobinobis
@@ -713,6 +723,10 @@ class Controller extends CI_Controller
 		$codigoUser = $dados["token"];
 
 		$Senhaigual = $this->Toostao_model->buscar_usuario($userId, "users");
+		if ($Senhaigual['status'] == false){
+			return $this->responder(HTTP_BAD_REQUEST, "usuario não encontrado");
+		}
+		
 		$this->VerificarStatusDaConta($Senhaigual["StatusDaConta"]);
 
 		$codigoDB = $this->Toostao_model->GetCodigoPassword($Senhaigual["ID"]);
@@ -754,7 +768,7 @@ class Controller extends CI_Controller
 		path: '/Controller/ValidarEmail',
 		tags: ["Autenticação"],
 		summary: "Ativa a conta do usuário através da validação de e-mail",
-		description: "Recebe o token de ativação enviado originalmente para o e-mail do usuário no momento do cadastro. Se o token for localizado e válido, altera o status da conta para ativo ('1') no banco de dados e envia um e-mail de confirmação.",
+		description: "Recebe o token de ativação enviado originalmente para o e-mail do usuário no momento do cadastro. Se o token foi localizado e válido, altera o status da conta para ativo ('1') no banco de dados e envia um e-mail de confirmação.",
 		requestBody: new OA\RequestBody(
 			required: true,
 			description: 'Token seguro de ativação da conta.',
@@ -775,7 +789,7 @@ class Controller extends CI_Controller
 		responses: [
 			new OA\Response(
 				response: HTTP_OK,
-				description: 'Conta de usuário ativada e verificada com sucesso',
+				description: 'Conta de usuário ativada e verified com sucesso',
 				content: new OA\JsonContent(
 					properties: [
 						new OA\Property(
@@ -860,7 +874,7 @@ class Controller extends CI_Controller
 				description: 'Token de validação enviado originalmente por e-mail.',
 				schema: new OA\Schema(
 					type: 'string',
-					example: 'b3faa340d2fa8fd8481e22d6f7...'
+					example: 'b3faa340d2fa8fd8481e22d6f...'
 				),
 			)
 		],
@@ -927,6 +941,17 @@ class Controller extends CI_Controller
 	/*Private function (Funcionam)*/
 	////////////////////////////////////
 
+	private function reciveDados()
+	{
+		$json = file_get_contents('php://input');
+		$dados = json_decode($json, true);
+
+		if (empty($dados)) {
+			return $this->responder(HTTP_BAD_REQUEST, 'preencha todos os campos');
+		}
+		return $dados;
+	}
+
 	private function responder(int $status, string $mensagem, array $extra = [])
 	{
 		//Ropopinpim. Author: Kennedy Roberto
@@ -980,7 +1005,7 @@ class Controller extends CI_Controller
 			return [true, $result];
 		} catch (Exception $e) {
 			$erro = [htmlspecialchars($e->getMessage())];
-			return $this->responder(502, "Nao foi possivel enviar o email", $erro);
+			return $this->responder(HTTP_BAD_GATEWAY, "Nao foi possivel enviar o email", $erro);
 		}
 	}
 
@@ -992,16 +1017,5 @@ class Controller extends CI_Controller
 		} else {
 			return true;
 		}
-	}
-
-	function reciveDados()
-	{
-		$json = file_get_contents('php://input');
-		$dados = json_decode($json, true);
-
-		if (empty($dados)) {
-			return $this->responder(HTTP_BAD_REQUEST, 'preencha todos os campos');
-		}
-		return $dados;
 	}
 }

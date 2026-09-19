@@ -304,6 +304,12 @@ paths:
                 senhaIgualAnterior:
                   summary: 'Reutilização de senha antiga'
                   value: { mensagem: 'senha igual a anterior' }
+                'preencha todos os campos':
+                  summary: 'o usuario não preencheu todos os campos corretamente'
+                  value: { mensagem: 'senha igual a anterior' }
+                usuarioNaoEncontrado:
+                  summary: 'Usuário não localizado no banco'
+                  value: { mensagem: 'usuario não encontrado' }
         '401':
           description: 'Não autorizado (Token de redefinição inválido, expirado ou conta não verificada)'
           content:
@@ -340,7 +346,7 @@ paths:
       tags:
         - Autenticação
       summary: 'Ativa a conta do usuário através da validação de e-mail'
-      description: "Recebe o token de ativação enviado originalmente para o e-mail do usuário no momento do cadastro. Se o token for localizado e válido, altera o status da conta para ativo ('1') no banco de dados e envia um e-mail de confirmação."
+      description: "Recebe o token de ativação enviado originalmente para o e-mail do usuário no momento do cadastro. Se o token foi localizado e válido, altera o status da conta para ativo ('1') no banco de dados e envia um e-mail de confirmação."
       operationId: 1c7fe3f341bff530af1174f1963c839e
       requestBody:
         description: 'Token seguro de ativação da conta.'
@@ -358,7 +364,7 @@ paths:
               type: object
       responses:
         '200':
-          description: 'Conta de usuário ativada e verificada com sucesso'
+          description: 'Conta de usuário ativada e verified com sucesso'
           content:
             application/json:
               schema:
@@ -396,7 +402,7 @@ paths:
           required: true
           schema:
             type: string
-            example: b3faa340d2fa8fd8481e22d6f7...
+            example: b3faa340d2fa8fd8481e22d6f...
       responses:
         '200':
           description: 'Página HTML carregada com sucesso.'
