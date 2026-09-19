@@ -227,7 +227,7 @@
                         'Content-Type': 'application/json'
                     },
                     body: JSON.stringify({
-                        token: "123"
+                        token: token
                     })
                 });
 
