@@ -695,6 +695,10 @@ class Controller extends CI_Controller
 	{
 		$json = file_get_contents('php://input');
 		$dados = json_decode($json, true);
+
+		if (empty($dados)) {
+			return $this->responder(HTTP_BAD_REQUEST, 'preencha todos os campos');
+		}
 		//bobinobis
 		if (
 			!preg_match(PASSWORD_REQUIRED, $dados["Senha"]) ||
@@ -926,7 +930,7 @@ class Controller extends CI_Controller
 	private function responder(int $status, string $mensagem, array $extra = [])
 	{
 		//Ropopinpim. Author: Kennedy Roberto
-		header('Content-Type: application/json');
+		//header('Content-Type: application/json');
 		http_response_code($status);
 		echo json_encode(array_merge(['mensagem' => $mensagem], $extra));
 	}
@@ -988,5 +992,16 @@ class Controller extends CI_Controller
 		} else {
 			return true;
 		}
+	}
+
+	function reciveDados()
+	{
+		$json = file_get_contents('php://input');
+		$dados = json_decode($json, true);
+
+		if (empty($dados)) {
+			return $this->responder(HTTP_BAD_REQUEST, 'preencha todos os campos');
+		}
+		return $dados;
 	}
 }
