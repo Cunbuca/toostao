@@ -871,14 +871,14 @@ class Controller extends CI_Controller
 	/*Private function (Funcionam)*/
 	////////////////////////////////////
 
-	private function responder(bool $status, string $mensagem, array $extra = [])
+	private function responder(int $status, string $mensagem, array $extra = [])
 	{
 		var_dump($status);
 		http_response_code(200);
 
 		//Ropopinpim. Author: Kennedy Roberto
 
-		//header('Content-Type: application/json');
+		header('Content-Type: application/json');
 		echo json_encode(array_merge(['mensagem' => $mensagem], $extra));
 	}
 
