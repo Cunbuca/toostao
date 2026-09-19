@@ -384,7 +384,7 @@ class Controller extends CI_Controller
 		} else {
 			if (empty($dados)) {
 				return $this->responder(400, 'preencha todos os campos');
-			}else{
+			} else {
 				$userExistence = $this->Toostao_model->verify_users_existence(null, $dados['Email']);
 				if ($userExistence[1]) {
 					$indice = ["Email" => $email];
@@ -873,12 +873,9 @@ class Controller extends CI_Controller
 
 	private function responder(int $status, string $mensagem, array $extra = [])
 	{
-		var_dump($status);
-		http_response_code(200);
-
 		//Ropopinpim. Author: Kennedy Roberto
-
 		header('Content-Type: application/json');
+		http_response_code($status);
 		echo json_encode(array_merge(['mensagem' => $mensagem], $extra));
 	}
 
