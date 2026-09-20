@@ -1,4 +1,5 @@
-<?php
+<?php 
+/* //codigo original do CI
 defined('BASEPATH') OR exit('No direct script access allowed');
 ?>
 
@@ -29,5 +30,29 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 	<?php endforeach ?>
 
 <?php endif ?>
-
 </div>
+*/
+
+defined('BASEPATH') OR exit('No direct script access allowed');
+
+// Garante que o cabeçalho seja JSON se estiver em ambiente de teste ou API
+if (ENVIRONMENT === 'testing' || !is_cli()) {
+    header('Content-Type: application/json; charset=utf-8');
+    
+    echo json_encode([
+        'status'    => false,
+        'type'      => 'PHP Error',
+        'severity'  => $severity,
+        'message'   => $message,
+        'filename'  => $filepath,
+        'line'      => $line
+    ], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
+    
+    // O CodeIgniter continuará a execução após um Warning, mas para testes
+    // se você quiser interromper o script no primeiro erro, descomente a linha abaixo:
+    // exit(1); 
+} else {
+    // Mantém um fallback simples caso queira rodar via terminal (CLI)
+    echo "PHP Error: [{$severity}] {$message} in {$filepath} on line {$line}\n";
+}
+?>

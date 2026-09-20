@@ -333,7 +333,18 @@ class Controller extends CI_Controller
 						new OA\Property(
 							property: 'mensagem',
 							type: 'string',
-							example: 'preencha os campos email e senha'
+						)
+					],
+					examples: [
+						new OA\Examples(
+							example: 'usuarioNaoEncontrado',
+							summary: 'Usuário não localizado no banco',
+							value: ['mensagem' => 'usuario não encontrado']
+						),
+						new OA\Examples(
+							example: 'preencha os campos email e senha',
+							summary: 'o usuario não preencheu os campos email ou senha',
+							value: ['mensagem' => 'preencha os campos email e senha']
 						)
 					]
 				)
@@ -388,6 +399,9 @@ class Controller extends CI_Controller
 			$validarToken = $this->validarToken($token);
 			$indice = ["ID" => $validarToken['sub']];
 			$user = $this->Toostao_model->buscar_usuario($indice, "users");
+			if ($user['status'] == false) {
+				return $this->responder(HTTP_BAD_REQUEST, "usuario não encontrado");
+			}
 			$this->VerificarStatusDaConta($user["StatusDaConta"]);
 			return $this->responder(HTTP_OK, 'Login realizado', ['NewToken' => $this->gerarToken($validarToken['sub'])]);
 		} else {
@@ -398,6 +412,9 @@ class Controller extends CI_Controller
 				if ($userExistence) {
 					$indice = ["Email" => $email];
 					$user = $this->Toostao_model->buscar_usuario($indice, "users");
+					if ($user['status'] == false) {
+						return $this->responder(HTTP_BAD_REQUEST, "usuario não encontrado");
+					}
 					$this->VerificarStatusDaConta($user["StatusDaConta"]);
 					if (empty($email) || empty($senhaDigitada)) {
 						return $this->responder(HTTP_BAD_REQUEST, 'preencha os campos email e senha');
@@ -461,7 +478,19 @@ class Controller extends CI_Controller
 						new OA\Property(
 							property: 'mensagem',
 							type: 'string',
-							example: 'preencha os campos corretamente'
+							example: ''
+						)
+					],
+					examples: [
+						new OA\Examples(
+							example: 'usuarioNaoEncontrado',
+							summary: 'Usuário não localizado no banco',
+							value: ['mensagem' => 'usuario não encontrado']
+						),
+						new OA\Examples(
+							example: 'preencha os campos corretamente',
+							summary: 'os campos de entrada não foram preenchidos corretamenta',
+							value: ['mensagem' => 'preencha os campos corretamente']
 						)
 					]
 				)
@@ -521,6 +550,9 @@ class Controller extends CI_Controller
 		//1.2). verifica se ja existe
 		//procura no banco de dados
 		$VerificarUser = $this->Toostao_model->buscar_usuario($emailQuery, "users");
+		/*if ($VerificarUser['status'] == false) {
+			return $this->responder(HTTP_BAD_REQUEST, "usuario não encontrado");
+		}*/
 		$this->VerificarStatusDaConta($VerificarUser["StatusDaConta"]);
 		//2). Cria um codigo de identificação de 6 digitos
 		$codigo = bin2hex(random_bytes(32));
@@ -844,7 +876,7 @@ class Controller extends CI_Controller
 	{
 		$json = file_get_contents('php://input');
 		$dados = json_decode($json, true);
-		
+
 		if (empty($dados["token"])) {
 			return $this->responder(HTTP_BAD_REQUEST, 'preencha todos os campos');
 		}

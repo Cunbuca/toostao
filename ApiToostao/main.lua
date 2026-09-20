@@ -1,3 +1,11 @@
+package.path  = package.path ..
+    ";C:/Users/vinia/AppData/Roaming/luarocks/share/lua/5.4/?.lua;C:/Users/vinia/AppData/Roaming/luarocks/share/lua/5.4/?/init.lua"
+package.cpath = package.cpath .. ";C:/Users/vinia/AppData/Roaming/luarocks/lib/lua/5.4/?.dll"
+
+
+local json  = require("dkjson")
+local https = require("ssl.https")
+local ltn12 = require("ltn12")
 print("=====================================\
         Robozinho-Jormungandr        \
 =====================================\
@@ -8,7 +16,8 @@ Atualmente compativel com a versao\
 1.0-Jormungandr\
 =====================================")
 
-local url        = "https://toostao-jormungandr.up.railway.app"
+--local url        = "https://toostao-jormungandr.up.railway.app"--Servidor de Produção
+local url        = "http://localhost/toostao/ApiToostao" --Servidor Local
 local qtdSuccess = 0
 local qtdError   = 0
 local VERDE      = "\27[32m"
@@ -17,9 +26,20 @@ local AZUL       = "\27[34m"
 local AMARELO    = "\27[33m"
 local RESET      = "\27[0m"
 
-local endPoints  = {
+local sendBody   = {
+        nome = "João Silva",
+        usuario = "joaosilva",
+        Email = "joao@email.com",
+        senha = "Senha@Forte2026"
+}
+print()
+print("Credencias sendo Utilizadas...")
+print(json.encode(sendBody, { indent = true }))
+
+local endPoints = {
         {
                 nome = "cadastro",
+                methodo = "POST",
                 path = "/Controller/cadastro",
                 responses = {
                         {
@@ -55,6 +75,7 @@ local endPoints  = {
         },
         {
                 nome = "login",
+                methodo = "POST",
                 path = "/Controller/login",
                 responses = {
                         {
@@ -64,6 +85,10 @@ local endPoints  = {
                         {
                                 code = 400,
                                 message = "preencha os campos email e senha"
+                        },
+                        {
+                                code = 400,
+                                message = 'usuario não encontrado'
                         },
                         {
                                 code = 401,
@@ -81,6 +106,7 @@ local endPoints  = {
         },
         {
                 nome = "esqueciSenha",
+                methodo = "POST",
                 path = "/Controller/esqueciSenha",
                 responses = {
                         {
@@ -90,6 +116,10 @@ local endPoints  = {
                         {
                                 code = 400,
                                 message = "preencha os campos corretamente"
+                        },
+                        {
+                                code = 400,
+                                message = 'usuario não encontrado'
                         },
                         {
                                 code = 401,
@@ -107,6 +137,7 @@ local endPoints  = {
         },
         {
                 nome = "ResetPassword",
+                methodo = "POST",
                 path = "/Controller/ResetPassword",
                 responses = {
                         {
@@ -145,6 +176,7 @@ local endPoints  = {
         },
         {
                 nome = "ValidarEmail",
+                methodo = "POST",
                 path = "/Controller/ValidarEmail",
                 responses = {
                         {
@@ -171,13 +203,32 @@ local endPoints  = {
         },
 }
 
-package.path     = package.path ..
-    ";C:/Users/vinia/AppData/Roaming/luarocks/share/lua/5.4/?.lua;C:/Users/vinia/AppData/Roaming/luarocks/share/lua/5.4/?/init.lua"
-package.cpath    = package.cpath .. ";C:/Users/vinia/AppData/Roaming/luarocks/lib/lua/5.4/?.dll"
-
-local http       = require("socket.http")
-
 for index, endpoint in ipairs(endPoints) do
+        local function dispararRequisicao(url, metodo, payloadTabela, tokenJWT)
+                local jsonPayload = json.encode(payloadTabela)
+                local response_body = {}
+                local headers_finais = {
+                        ["Content-Type"]   = "application/json",
+                        ["Content-Length"] = tostring(#jsonPayload),
+                }
+
+                if tokenJWT and tokenJWT ~= "" then
+                        headers_finais = {
+                                ["Authorization"] = "Bearer " .. tokenJWT,
+                        }
+                end
+
+                local resultado, code, response_headers, status = https.request({
+                        url = url .. endpoint.path,
+                        method = metodo or "POST",
+                        headers = headers_finais,
+                        source = ltn12.source.string(jsonPayload),
+                        sink = ltn12.sink.table(response_body)
+                })
+                local body = table.concat(response_body)
+                local dados, _, erro = json.decode(body)
+                return tonumber(code), dados
+        end
         local textoBase = AMARELO ..
             "===== Inicio dos teste no EndPoint (" .. endpoint.nome .. " - Path:\"" .. endpoint.path .. "\") "
         local faltam = 273 - #textoBase
@@ -187,57 +238,73 @@ for index, endpoint in ipairs(endPoints) do
         end
         print("\n" .. textoBase .. preenchimento .. RESET)
 
-        local sendBody =
-        [[{
-        "nome": "João Silva",
-        "usuario": "joaosilvas",
-        "Email": "joaos@email.com",
-        "senha": "Senha@Forte2026"
-}]]
         for index, response in ipairs(endpoint.responses) do
                 local tempo_inicio = os.clock()
 
-                --local body, code =
-                --    "Cadastro realizado, verifique sua caixa de entrada ou ate o spam para confirmar o email", 200
-                --local tempo_resposta = 256.0
+                local code, body = dispararRequisicao(url, "POST", sendBody, nil)
 
-                local body, code = http.request(url .. endpoint.path, sendBody)
                 local tempo_fim = os.clock()
                 local tempo_resposta = (tempo_fim - tempo_inicio) * 1000
-
-                if code == response.code then
-                        local textoBase = VERDE ..
-                            "Sucesso na resposta esperada:" ..
-                            RESET .. "(Code: " .. response.code .. ", " .. response.message .. ")"
-
-                        local faltam = 143 - #textoBase
-                        local preenchimento = ""
-                        if faltam > 0 then
-                                preenchimento = string.rep(".", faltam)
-                        end
-
-                        print(textoBase .. preenchimento .. "Time: " .. tempo_resposta .. "ms" .. RESET)
-                        qtdSuccess = qtdSuccess + 1
+                if not code then
+                        print(AMARELO .. "sem resposta ou servidor not found.." .. RESET .. "Time:" ..
+                                tempo_resposta .. "ms")
                 else
-                        textoBase = VERMELHO ..
-                            "Erro, resposta esperada.....:" ..
-                            RESET .. "(Code: " .. response.code .. ", " .. response.message .. ")"
-                        local faltam = 143 - #textoBase
-                        local preenchimento = ""
-                        if faltam > 0 then
-                                preenchimento = string.rep(".", faltam)
-                        end
-                        local textoPorra = textoBase ..
-                            preenchimento ..
-                            VERMELHO .. "RespostaRecebida: " .. RESET .. "(Code: " .. code .. ", " .. body .. ")"
-                        preenchimento = ""
-                        faltam = 274 - #textoPorra
-                        if faltam > 0 then
-                                preenchimento = string.rep(".", faltam)
-                        end
-                        print(textoPorra .. preenchimento .. "Time:" .. tempo_resposta .. "ms" .. RESET)
+                        -- 1. IDENTIFICAÇÃO DO TIPO DE RETORNO
+                        local eh_resposta_api = false
+                        MensagemRecebida = ""
 
-                        qtdError = qtdError + 1
+                        if type(body) == "table" then
+                                -- Se decodificou como tabela e tem a chave 'mensagem', veio da tua API
+                                if body.mensagem then
+                                        eh_resposta_api = true
+                                        MensagemRecebida = body.menssagem
+                                        -- Caso tua API use 'message' em inglês ou outra chave em algumas respostas
+                                end
+                        end
+
+                        -- Se não for uma resposta estruturada da API e contiver indícios de HTML do CodeIgniter
+                        if not eh_resposta_api then
+                                local tituloErro = body.message
+                                local textoCrash = VERMELHO ..
+                                    "Erro interno do Server!.....:" .. RESET.."(" .. "Code: "..code
+                                print(textoCrash .. ", Detalhe do Crash: " .. "\""..tituloErro.."\", FileName: ".."\""..body.filename.."\" Line: "..body.line..")"..".Time: " .. tempo_resposta .. "ms")
+                                -- Printa as primeiras linhas do erro ou título para você saber onde quebrou no PHP
+                                qtdError = qtdError + 1
+                        elseif code == response.code then
+                                local textoBase = VERDE ..
+                                    "Sucesso na resposta esperada:" ..
+                                    RESET .. "(Code: " .. response.code .. ", message: \"" .. response.message .. "\")"
+
+                                local faltam = 150 - #textoBase
+                                local preenchimento = ""
+                                if faltam > 0 then
+                                        preenchimento = string.rep(".", faltam)
+                                end
+
+                                print(textoBase .. preenchimento .. "Time: " .. tempo_resposta .. "ms" .. RESET)
+                                qtdSuccess = qtdSuccess + 1
+                        else
+                                textoBase = VERMELHO ..
+                                    "Erro, resposta esperada.....:" ..
+                                    RESET .. "(Code: " .. response.code .. ", message: \"" .. response.message .. "\")"
+                                local faltam = 150 - #textoBase
+                                local preenchimento = ""
+                                if faltam > 0 then
+                                        preenchimento = string.rep(".", faltam)
+                                end
+                                local textoPorra = textoBase ..
+                                    preenchimento ..
+                                    VERMELHO ..
+                                    "RespostaRecebida.:" .. RESET .. "(Code: " .. code .. ", message: \"" .. body.mensagem .. "\")"
+                                preenchimento = ""
+                                faltam = 274 - #textoPorra
+                                if faltam > 0 then
+                                        preenchimento = string.rep(".", faltam)
+                                end
+                                print(textoPorra .. preenchimento .. "Time:" .. tempo_resposta .. "ms" .. RESET)
+
+                                qtdError = qtdError + 1
+                        end
                 end
         end
 end

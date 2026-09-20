@@ -153,8 +153,15 @@ paths:
             application/json:
               schema:
                 properties:
-                  mensagem: { type: string, example: 'preencha os campos email e senha' }
+                  mensagem: { type: string }
                 type: object
+              examples:
+                usuarioNaoEncontrado:
+                  summary: 'Usuário não localizado no banco'
+                  value: { mensagem: 'usuario não encontrado' }
+                'preencha os campos email e senha':
+                  summary: 'o usuario não preencheu os campos email ou senha'
+                  value: { mensagem: 'preencha os campos email e senha' }
         '401':
           description: 'Falha de Autenticação (Credenciais incorretas ou token inválido/expirado)'
           content:
@@ -213,8 +220,15 @@ paths:
             application/json:
               schema:
                 properties:
-                  mensagem: { type: string, example: 'preencha os campos corretamente' }
+                  mensagem: { type: string, example: '' }
                 type: object
+              examples:
+                usuarioNaoEncontrado:
+                  summary: 'Usuário não localizado no banco'
+                  value: { mensagem: 'usuario não encontrado' }
+                'preencha os campos corretamente':
+                  summary: 'os campos de entrada não foram preenchidos corretamenta'
+                  value: { mensagem: 'preencha os campos corretamente' }
         '401':
           description: 'Não autorizado (E-mail da conta ainda não foi verificado)'
           content:
