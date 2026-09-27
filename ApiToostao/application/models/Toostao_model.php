@@ -10,7 +10,7 @@ class Toostao_model extends CI_Model
         $this->load->database();
     }
 
-    public function verify_users_existence($userName, $userEmail)
+    public function verify_users_existence($userName, string $userEmail)
     {
         $nomeAvailable = 0;
         if ($userName != null) {
@@ -20,9 +20,9 @@ class Toostao_model extends CI_Model
             $queryName = $this->db->get();
 
             if ($queryName->num_rows() === 0) {
-                $nomeAvailable = false;
-            } else {
                 $nomeAvailable = true;
+            } else {
+                $nomeAvailable = false;
             }
         }
 
@@ -32,15 +32,15 @@ class Toostao_model extends CI_Model
         $queryEmail = $this->db->get();
 
         if ($queryEmail->num_rows() === 0) {
-            $emailAvailable = false;
-        } else {
             $emailAvailable = true;
+        } else {
+            $emailAvailable = false;
         }
 
         return [$nomeAvailable, $emailAvailable];
     } /////  OK
 
-    public function cadastro_model($dadosUsuario)
+    public function cadastro_model(array $dadosUsuario)
     {
         $resultado = $this->db->insert('users', $dadosUsuario);
         return $resultado;
@@ -60,7 +60,7 @@ class Toostao_model extends CI_Model
         $this->db->where($indice);
         $this->db->limit(1);
         $query = $this->db->get($tabela);
-        echo($this->db->error()['message']);
+        echo ($this->db->error()['message']);
         if (!$query->row()) {
             return [
                 'status' => false,
@@ -93,7 +93,7 @@ class Toostao_model extends CI_Model
     {
         $this->db->select('token');
         $this->db->from('changepassword');
-        $this->db->where('idUser', $ID);
+        $this->db->where('userID', $ID);
         $this->db->order_by('ID', 'DESC');
         $this->db->limit(1);
 
@@ -122,12 +122,20 @@ class Toostao_model extends CI_Model
         $this->db->update($tabela, $update);
     } /////  OK
 
+    public function updateStatus2(array $where, array $update, string $tabela)
+    {
+        $this->db->where($where[0], $where[1]);
+        $this->db->order_by("ID", 'DESC');
+        $this->db->limit(1);
+        $this->db->update($tabela, $update);
+    } /////  OK
+
     public function verifyIsValidCodigoPassword(String $idUser)
     {
         $registro = $this->db
             ->select('isValid')
             ->from('changepassword')
-            ->where('idUser', $idUser)
+            ->where('userID', $idUser)
             ->order_by('id', 'DESC')
             ->limit(1)
             ->get()
@@ -135,20 +143,23 @@ class Toostao_model extends CI_Model
         return $registro;
     } /////  OK
 
-    public function getUserIdByTokenHash(String $tokenHash)
+    public function getUserIdByTokenHash(String $tokenHash, String $table)
     {
-        $registro = (array) $this->db
+        $registro = $this->db
+            ->select('userID')
             ->select('isValid')
-            ->select('idUser', 'isValid')
-            ->from('changepassword')
+            ->from($table)
             ->where('token', $tokenHash)
             ->limit(1)
             ->get()
             ->row();
-        if ($registro["isValid"] == 0) {
-            return false;
-        } else {
-            return $registro["idUser"];
+        if ($registro) {
+            $registro = (array) $registro;
+            if ($registro["isValid"] != 1) {
+                return false;
+            } else {
+                return $registro["userID"];
+            }
         }
     }
 

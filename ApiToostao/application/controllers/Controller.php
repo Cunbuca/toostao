@@ -6,6 +6,8 @@ define('LINK_VALIDAR_EMAIL', $_ENV['LINK_VALIDAR_EMAIL']);
 define('LINK_RESET_SENHA', $_ENV['LINK_RESET_SENHA']);
 define('RESEND_MAIL_API_KEY', $_ENV['RESEND_MAIL_API_KEY']);
 define('PRODUCTION_EMAIL', $_ENV['PRODUCTION_EMAIL']);
+define('DEVELOPMENT_EMAIL', $_ENV['DEVELOPMENT_EMAIL']);
+define('LINK_SOFTDELETE', $_ENV['LINK_SOFTDELETE']);
 define('PASSWORD_REQUIRED', '/^(?=.*[a-zA-Z])(?=.*\\d)(?=.*[!@#$%^&*(),.?\":{}|<>_#\\-+=§\\[\\]]).+$/');
 
 // Define o codigo de respostas HTTP
@@ -41,7 +43,7 @@ header('Access-Control-Allow-Headers: Content-Type');
 	)
 )]
 #[OA\Server(
-	url: 'https://toostao.up.railway.app/',
+	url: 'https://toostao-jormungandr.up.railway.app/',
 	description: 'Servidor de Produção (Railway)'
 )]
 #[OA\Server(
@@ -249,9 +251,9 @@ class Controller extends CI_Controller
 		}
 
 		$available = $this->Toostao_model->verify_users_existence($dados['usuario'], $dados['Email']);
-		if ($available) {
+		if ($available[1] == false) {
 			return $this->responder(HTTP_CONFLICT, 'Email ja cadastrado');
-		} else if ($available) {
+		} else if ($available[0] == false) {
 			return $this->responder(HTTP_CONFLICT, 'Usuário ja cadastrado');
 		} else {
 			$this->Toostao_model->cadastro_model($dadosUsuario);
@@ -321,6 +323,11 @@ class Controller extends CI_Controller
 							property: 'NewToken',
 							type: 'string',
 							example: 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJ0b29zdGF...'
+						),
+						new OA\Property(
+							property: 'userID',
+							type: 'integer',
+							example: '67'
 						)
 					]
 				)
@@ -403,15 +410,14 @@ class Controller extends CI_Controller
 				return $this->responder(HTTP_BAD_REQUEST, "usuario não encontrado");
 			}
 			$this->VerificarStatusDaConta($user["StatusDaConta"]);
-			return $this->responder(HTTP_OK, 'Login realizado', ['NewToken' => $this->gerarToken($validarToken['sub'])]);
+			return $this->responder(HTTP_OK, 'Login realizado', ['NewToken' => $this->gerarToken($validarToken['sub']), 'userID' => $validarToken['sub']]);
 		} else {
 			if (empty($dados)) {
-				return $this->responder(HTTP_BAD_REQUEST, 'preencha todos os campos');
+				return $this->responder(HTTP_BAD_REQUEST, 'preencha todos os campos dentro');
 			} else {
 				$userExistence = $this->Toostao_model->verify_users_existence(null, $dados['Email']);
 				if ($userExistence) {
-					$indice = ["Email" => $email];
-					$user = $this->Toostao_model->buscar_usuario($indice, "users");
+					$user = $this->Toostao_model->buscar_usuario(["Email" => $email], "users");
 					if ($user['status'] == false) {
 						return $this->responder(HTTP_BAD_REQUEST, "usuario não encontrado");
 					}
@@ -419,15 +425,14 @@ class Controller extends CI_Controller
 					if (empty($email) || empty($senhaDigitada)) {
 						return $this->responder(HTTP_BAD_REQUEST, 'preencha os campos email e senha');
 					}
-
 					if (!$user) {
 						return $this->responder(HTTP_UNAUTHORIZED, $invalido);
 					}
-
-					if (!password_verify($senhaDigitada, $user['senha'])) {
+					if (password_verify($senhaDigitada, $user['senha'])) {
+						return $this->responder(HTTP_OK, 'Login realizado', ['NewToken' => $this->gerarToken($user['ID']), 'userID' => $user['ID']]);
+					} else {
 						return $this->responder(HTTP_UNAUTHORIZED, $invalido);
 					}
-					return $this->responder(HTTP_OK, 'Login realizado', ['NewToken' => $this->gerarToken($user['ID'])]);
 				} else {
 					return $this->responder(HTTP_UNAUTHORIZED, $invalido);
 				}
@@ -435,6 +440,48 @@ class Controller extends CI_Controller
 		}
 	}
 
+	public function SoftDeleteAccount()
+	{
+		$dados = $this->reciveDados();
+
+		$userDB = $this->Toostao_model->buscar_usuario(["ID" => $dados["userID"]], "users");
+		if ($userDB['status'] == false) {
+			return $this->responder(HTTP_BAD_REQUEST, "usuario não encontrado");
+		} else {
+			$this->VerificarStatusDaConta($userDB["StatusDaConta"]);
+			if (password_verify($dados["Senha"], $userDB['senha'])) {
+				$token = hash('sha256', bin2hex(random_bytes(32)));
+				$expirationDate  = date('Y-m-d', strtotime('+15 days'));
+
+				$arrayCodigo = array(
+					'userID' =>  $dados["userID"],
+					'token' => $token,
+					'expirationDate'  => $expirationDate
+				);
+
+				$link = LINK_SOFTDELETE . $token;
+
+				$this->Toostao_model->SalvarCodigo($arrayCodigo, 'deleteaccount');
+				$this->Toostao_model->updateStatus(['ID', $dados["userID"]], ['StatusDaConta' => 2], 'users');
+				$subject = "foi voce quem deletou a conta no toostão";
+				$body = "esse email foi enviado a voce porque alguem solicitou que essa conta fosse deletada caso não tenha sido voce entre no link e cancele confirmando sua com sua senha, voce tem quinze dias desde que esse email foi enviado para voce sendo a data limite " . $expirationDate . " apos essa data a conta sera deletada permanentemente: <br>" . $link;
+				$altbody = "esse email foi enviado a voce porque alguem solicitou que essa conta fosse deletada caso não tenha sido voce entre no link e cancele confirmando sua com sua senha, voce tem quinze dias desde que esse email foi enviado para voce sendo a data limite a meia noite do dia " . $expirationDate . " apos essa data a conta sera deletada permanentemente: " . $link;
+				$this->sendEmail($userDB["Email"], $subject, $body, $altbody);
+				return $this->responder(HTTP_OK, "A sua conta foi deletada tendo ate 15 dias para recuperar (sendo deletada a meia noite de " . $expirationDate . ") a partir de agora caso queira cancelar e nao perder a conta para sempre basta entrar no link que foi enviado para o seu email e cancelar confirmando a sua senha");
+			} else {
+				return $this->responder(HTTP_UNAUTHORIZED, "Senha invalida");
+			}
+		}
+
+		/*
+			--1) Usuario aperta botão no front end para deletar conta coloca a senha para validar ser ele mesmo
+			--2) O Back-End recebe os dados valida se a senha esta correta maybe(reutilizando a func Login)
+			--3) cria um pedido de exclusao de conta com token, a chave extrangeira do id do usuario que fez o pedido de exclusão, com a data que vai expirar = nowdate + 15 days, e muda o os status da conta do user para 2
+			5) envia um email avisando que a conta sera excluida permanentemanete em 15 dias  com um link para cancelar a exclusão da conta alem de mudar o is_valid da conta para 2 simolizando que a conta esta SoftDelete
+			6) Apos os 15 dias deleta todos os dados da conta inclusive em outras tabelas como a de login se o usuario não cancelar
+			7) Se o usuario entrar no link enviado por email e cancelar confirmando a senha dele muda o status da conta para 1 novamente
+		*/
+	}
 
 	#[OA\POST(
 		path: '/Controller/esqueciSenha',
@@ -554,7 +601,7 @@ class Controller extends CI_Controller
 			return $this->responder(HTTP_BAD_REQUEST, "usuario não encontrado");
 		}*/
 		$this->VerificarStatusDaConta($VerificarUser["StatusDaConta"]);
-		//2). Cria um codigo de identificação de 6 digitos
+		//2). Cria um codigo de identificação de 32 digitos
 		$codigo = bin2hex(random_bytes(32));
 
 		//0.1). Salva na tabela changePassword
@@ -775,9 +822,7 @@ class Controller extends CI_Controller
 							$body = "<h1>senha redefinida com sucesso</h1>";
 							$altbody = 'senha redefinida com sucesso';
 							$this->sendEmail($Senhaigual["Email"], $subject, $body, $altbody);
-							$where = array('idUser', $Senhaigual["ID"]);
-							$update = array('isValid' => 0);
-							$this->Toostao_model->updateStatus($where, $update, 'changepassword');
+							$this->Toostao_model->updateStatus(['idUser', $Senhaigual["ID"]], ['isValid' => 0], 'changepassword');
 							return $this->responder(HTTP_OK, 'senha trocada');
 						} else {
 							return $this->responder(HTTP_INTERNAL_SERVER_ERROR, 'erro ao trocar a senha');
@@ -911,6 +956,24 @@ class Controller extends CI_Controller
 		}
 	}
 
+	public function CancelSoftDelete()
+	{
+		$dados = $this->reciveDados();
+		$userDB = $this->Toostao_model->buscar_usuario(["ID" => $dados["userID"]], "users");
+		if ($userDB['status'] == false) {
+			return $this->responder(HTTP_BAD_REQUEST, "usuario não encontrado");
+		} else {
+			if (password_verify($dados["Senha"], $userDB['senha'])) {
+				$this->Toostao_model->updateStatus(['ID', $dados["userID"]], ['StatusDaConta' => 1], 'users');
+				//varificar o ultimo pedido de deleta da conta esta com o is valid == 0
+				$this->Toostao_model->updateStatus2(['userID', $dados["userID"]], ['isValid' => 0], 'deleteaccount');
+				return $this->responder(HTTP_OK, "conta recuperada com sucesso");
+			} else {
+				return $this->responder(HTTP_UNAUTHORIZED, "Senha invalida");
+			}
+		}
+	}
+
 	#[OA\Get(
 		path: '/Controller/viewValidarEmail',
 		tags: ["Interface (Views)"],
@@ -936,7 +999,6 @@ class Controller extends CI_Controller
 		]
 	)]
 
-
 	public function viewValidarEmail()
 	{
 		$token = $this->input->get('token');
@@ -945,6 +1007,25 @@ class Controller extends CI_Controller
 		}
 		http_response_code(HTTP_OK);
 		return $this->load->view('ValidarEmail_view', ['token' => $token]);
+	}
+
+	public function viewCancelSoftDelete()
+	{
+		$token = $this->input->get('token');
+		$userId = $this->Toostao_model->getUserIdByTokenHash($token, "deleteaccount");
+		if ($userId) {
+			http_response_code(HTTP_OK);
+			return $this->load->view('CancelSoftDelete_view', ['token' => $token, 'userId' => $userId]);
+		}
+		return $this->load->view(
+			'erro_view',
+			[
+				'title' => "Erro ao cancelar o delete da conta",
+				'title2' => "Não foi possível cancelar o delete da conta",
+				'paragrafo' => "Ocorreu um erro inesperado ao processar sua solicitação. Verifique os dados informados e tente novamente.",
+				'errorCode' => "ERRO_CANCELSOFTDELETE"
+			]
+		);
 	}
 
 	#[OA\Get(
@@ -972,19 +1053,23 @@ class Controller extends CI_Controller
 		]
 	)]
 
-
 	public function viewResetPassword()
 	{
 		$token = $this->input->get('token');
-		if (empty($token)) {
-			exit;
-		}
-		$userId = $this->Toostao_model->getUserIdByTokenHash(hash('sha256', $token));
+		$userId = $this->Toostao_model->getUserIdByTokenHash($token, "changepassword");
 		if ($userId) {
 			http_response_code(HTTP_OK);
 			return $this->load->view('resetPassword_view', ['token' => $token, 'userId' => $userId]);
 		}
-		return $this->load->view('erroResetPassword_view');
+		return $this->load->view(
+			'erro_view',
+			[
+				'title' => "Erro ao cancelar o delete da conta",
+				'title2' => "Não foi possível cancelar o delete da conta",
+				'paragrafo' => "Ocorreu um erro inesperado ao processar sua solicitação. Verifique os dados informados e tente novamente.",
+				'errorCode' => "ERRO_CANCELSOFTDELETE"
+			]
+		);
 	}
 
 	////////////////////////////////////
@@ -1046,7 +1131,7 @@ class Controller extends CI_Controller
 		$resend = Resend::client(RESEND_MAIL_API_KEY);
 		try {
 			$result = $resend->emails->send([
-				'from' => 'onboarding@resend.dev',
+				'from' => DEVELOPMENT_EMAIL,
 				'to' => PRODUCTION_EMAIL/*$email*/,
 				'subject' => $subject,
 				'html' => $body,
@@ -1063,6 +1148,9 @@ class Controller extends CI_Controller
 	{
 		if ($StatusDaConta == 0) {
 			$this->responder(HTTP_UNAUTHORIZED, "email ainda nao verificado");
+			exit;
+		} else if ($StatusDaConta == 2) {
+			$this->responder(HTTP_UNAUTHORIZED, "conta deletada impossivel proseguir");
 			exit;
 		} else {
 			return true;

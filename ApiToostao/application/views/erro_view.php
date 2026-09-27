@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Erro ao trocar senha</title>
+<title><?= htmlspecialchars($title)?></title>
 <style>
   * {
     margin: 0;
@@ -125,11 +125,11 @@
       </svg>
     </div>
 
-    <h1>Não foi possível trocar sua senha</h1>
-    <p>Ocorreu um erro inesperado ao processar sua solicitação. Verifique os dados informados e tente novamente.</p>
+    <h1><?= htmlspecialchars($title2)?></h1>
+    <p><?= htmlspecialchars($paragrafo)?></p>
     <p>Se o problema persistir, entre em contato com o suporte.</p>
 
-    <span class="error-code">ERRO_TROCA_SENHA</span>
+    <span class="error-code"><?= htmlspecialchars($errorCode)?></span>
 
     <div class="actions">
       <button class="btn-primary" onclick="window.location.reload()">Tentar novamente</button>
