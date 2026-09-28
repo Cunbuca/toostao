@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!--Para estilizar basicamente voce não deve mecher no codigo PHP (o que esta dentro de <?= "" ?>) -->
+<!--onde recebe e exibe o primeiro titulo-->
 <title><?= htmlspecialchars($title)?></title>
 <style>
   * {
@@ -125,10 +127,13 @@
       </svg>
     </div>
 
+    <!--onde recebe e exibe o segundo titulo-->
     <h1><?= htmlspecialchars($title2)?></h1>
+    <!--onde recebe e exibe o paragrafo-->
     <p><?= htmlspecialchars($paragrafo)?></p>
     <p>Se o problema persistir, entre em contato com o suporte.</p>
 
+    <!--onde recebe e exibe o codigo de erro-->
     <span class="error-code"><?= htmlspecialchars($errorCode)?></span>
 
     <div class="actions">

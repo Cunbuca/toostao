@@ -6,6 +6,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!--Para estilizar basicamente voce não deve mecher no codigo PHP (o que esta dentro de <?= "" ?>) -->
     <title>Cancelar o delete da conta</title>
     <style>
         * {
