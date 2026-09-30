@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <title>Teste Pluggy (fluxo real)</title>
+  <script src="https://cdn.pluggy.ai/pluggy-connect/latest/pluggy-connect.js"></script>
+</head>
+<body>
+  <button type="button" onclick="abrir()">Conectar banco</button>
+
+  <script>
+    const MEU_TOKEN = "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJ0b29zdGFvLmNvbS5iciIsImlhdCI6MTc4NDYwNTk1NCwiZXhwIjoxNzg0Nzc4NzU0LCJzdWIiOiI2In0.qd6I9hiI3hTc3lBVA6nlJqMA1jlR8P4p4UqHuXaLkFk"; // o que você recebeu no login
+
+    async function abrir() {
+      if (event) event.preventDefault();
+      try {
+        const API = "http://localhost/toostao-main/ApiToostao/index.php";
+
+        // MUDANÇA 1: pluggy/connectToken (não testepluggy/token) + Authorization
+        const res = await fetch(`${API}/pluggy/connectToken`, {
+          headers: { "Authorization": "Bearer " + MEU_TOKEN }
+        });
+        if (!res.ok) throw new Error("Erro ao buscar connectToken: " + res.status);
+
+        const { connectToken } = await res.json();
+
+        const connect = new PluggyConnect({
+          connectToken,
+          onSuccess: async (item) => {
+            // MUDANÇA 2: Authorization também aqui
+            const salvar = await fetch(`${API}/pluggy/saveItem`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + MEU_TOKEN
+              },
+              body: JSON.stringify(item)
+            });
+            const resposta = await salvar.text();
+            console.log(resposta);
+            alert("Salvo: " + resposta);
+          },
+          onError: (err) => {
+            console.error("ERRO PLUGGY:", err);
+            alert("Erro ao conectar banco");
+          }
+        });
+        connect.init();
+      } catch (err) {
+        console.error("ERRO GERAL:", err);
+        alert("Falha ao iniciar conexão");
+      }
+    }
+  </script>
+</body>
+</html>

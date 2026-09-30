@@ -1,0 +1,136 @@
+openapi: 3.0.0
+info:
+  title: 'Toostão API — Pluggy (Open Finance)'
+  description: 'Endpoints da API Toostão integrados com a Pluggy.'
+  version: 1.0.0
+servers:
+  -
+    url: 'http://localhost/toostao/ApiToostao/index.php'
+    description: 'Servidor Local'
+paths:
+  /Pluggy/desconectarBanco:
+    post:
+      tags:
+        - Pluggy
+      summary: 'Remove a conexão de um banco específico do usuário'
+      operationId: 14fd116d58ec3bf7efc26b120765c1d2
+      responses:
+        '200':
+          description: 'Resultado da tentativa de desconexão'
+        '400':
+          description: 'itemId ausente'
+        '401':
+          description: 'Não autenticado'
+      security:
+        -
+          bearerAuth: []
+  '/Pluggy/status/{itemId}':
+    post:
+      tags:
+        - Pluggy
+      summary: 'Consulta o status de uma conexão'
+      operationId: fbf14636cd36c15bed772469abe20017
+      parameters:
+        -
+          name: itemId
+          in: path
+          required: true
+      responses:
+        '200':
+          description: 'Status retornado com sucesso'
+        '400':
+          description: 'itemId ausente'
+        '401':
+          description: 'Não autenticado'
+      security:
+        -
+          bearerAuth: []
+  /Pluggy/bancosVinculados:
+    post:
+      tags:
+        - Pluggy
+      summary: 'Lista os bancos conectados pelo usuário'
+      operationId: 5525cd24f6b58a6379b52ec7ddde7dbc
+      responses:
+        '200':
+          description: 'Lista de bancos'
+        '401':
+          description: 'Não autenticado'
+      security:
+        -
+          bearerAuth: []
+  /Pluggy/connectToken:
+    post:
+      tags:
+        - Pluggy
+      summary: 'Gera o connect token para o widget'
+      operationId: 374161f04de740e69bbe5846a356b5a3
+      responses:
+        '200':
+          description: 'Token gerado'
+        '401':
+          description: 'Não autenticado'
+      security:
+        -
+          bearerAuth: []
+  /Pluggy/saveItem:
+    post:
+      tags:
+        - Pluggy
+      summary: 'Salva a conexão de um banco recém-conectado'
+      operationId: ca8ed0c2d1d89799b1222dc8ffdd28d4
+      responses:
+        '200':
+          description: 'Conexão salva'
+        '401':
+          description: 'Não autenticado'
+      security:
+        -
+          bearerAuth: []
+  /Pluggy/contas:
+    post:
+      tags:
+        - Pluggy
+      summary: 'Lista as contas salvas do usuário'
+      operationId: c3374897d1856c694fc36dec021756a6
+      responses:
+        '200':
+          description: 'Lista de contas'
+        '401':
+          description: 'Não autenticado'
+        '404':
+          description: 'Nenhuma conexão encontrada'
+      security:
+        -
+          bearerAuth: []
+  '/Pluggy/transacoes/{accountId}':
+    post:
+      tags:
+        - Pluggy
+      summary: 'Lista as transações de uma conta'
+      operationId: 2d2bfadbd8098c06274bd0d14f5db71f
+      parameters:
+        -
+          name: accountId
+          in: path
+          required: true
+      responses:
+        '200':
+          description: 'Lista de transações'
+        '400':
+          description: 'accountId ausente'
+        '401':
+          description: 'Não autenticado'
+      security:
+        -
+          bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      bearerFormat: JWT
+      scheme: bearer
+tags:
+  -
+    name: Pluggy
+    description: Pluggy
