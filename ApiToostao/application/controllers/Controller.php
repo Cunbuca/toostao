@@ -1,7 +1,6 @@
 <?php
 defined('BASEPATH') or exit('Acesso proibido!');
 
-define('JWT_SECRET', 'toostao_chave_secreta_muito_segura_2026_api');
 define('PASSWORD_REQUIRED', '/^(?=.*[a-zA-Z])(?=.*\d)(?=.*[!@#$%^&*(),.?":{}|<>_#\-+=§\[\]]).+$/');
 
 date_default_timezone_set('America/Sao_Paulo');
@@ -14,29 +13,23 @@ use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
 use Firebase\JWT\ExpiredException;
 
-require __DIR__ . '/../../vendor/autoload.php';
-
-header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: POST, GET, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type, Authorization');
-
-if ($_SERVER['REQUEST_METHOD'] == 'OPTIONS') {
-    http_response_code(200);
-    exit();
-}
+require 'src/Exception.php';
+require 'src/PHPMailer.php';
+require 'src/SMTP.php';
+require_once FCPATH . '../vendor/autoload.php';
 
 /*
 trocar todos os echo json_encode() pela função responder()
 */
 
-class Controller extends CI_Controller
+class Controller extends MY_Controller
 {
 	public function __construct()
 	{
 		parent::__construct();
 		$this->load->helper('url');
 		$this->load->model('Toostao_model');
-		//$this->load->library('PluggyService');
+		$this->load->library('PluggyService');
 	}
 
 	public function cadastro()
@@ -47,14 +40,14 @@ class Controller extends CI_Controller
 		$dadosUsuario = [
 			'Nome' => $dados['nome'],
 			'NomeDeUsuario' => $dados['usuario'],
-			'Email' => $dados['Email'],
+			'Email' => $dados['email'],
 			'Senha' => password_hash($dados["senha"], PASSWORD_DEFAULT)
 		];
 
 		if (
 			(strlen($dados['nome']) < 2 || strlen($dados['nome']) > 100) ||
 			(strlen($dados['usuario']) < 2 || strlen($dados['usuario']) > 20) ||
-			(strlen($dados['Email']) < 2 || strlen($dados['Email']) > 100)
+			(strlen($dados['email']) < 2 || strlen($dados['email']) > 100)
 		) {
 			return $this->responder(false, 'Nome, nome de usuário ou email inválidos');
 		}
@@ -89,7 +82,6 @@ class Controller extends CI_Controller
 
 	public function login()
 	{
-
 		$json = file_get_contents('php://input'); // Lendo os dados JSON da requisição
 		$dados = json_decode($json, true); // Decodificando o JSON para um array associativo(os valores dos dados do usuário)
 
@@ -106,7 +98,7 @@ class Controller extends CI_Controller
 			}
 
 			$invalido = 'Senha ou email invalidos';
-			$user  = $this->Toostao_model->buscar_usuario($indice, "users");
+			$user = $this->Toostao_model->buscar_usuario($indice, "users");
 
 			if (!$user) {
 				return $this->responder(false, $invalido);
@@ -120,10 +112,9 @@ class Controller extends CI_Controller
 			$payload = (array) $payload;
 		}
 		return $this->responder(true, 'Login realizado', [
-			'Token' => $this->gerarToken($payload['sub'] ??  $user['ID']),
-			'usuario' => $user['NomeDeUsuario'],
-			'nome' => $user['Nome'],
-			'email' => $user['Email'],
+			'NewToken' => $this->gerarToken($payload['sub'] ?? $user['ID']),
+			'Nome' => $user['Nome'] ?? null,
+			'Email' => $user['Email'] ?? null,
 		]);
 	} /////  OK
 
@@ -143,24 +134,22 @@ class Controller extends CI_Controller
 		//procura no banco de dados
 		$VerificarUser = $this->Toostao_model->buscar_usuario($emailQuery, "users");
 		if ($VerificarUser["status"]) {
-			//2). Cria um codigo de identificação de 6 digitos
-			$codigo = bin2hex(random_bytes(32));
+			//2). Cria um codigo de identificação de 6 dígitos numéricos
+			$codigo = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
 
 			//0.1). Salva na tabela changePassword
 			$arrayCodigo = array(
 				'idUser' => $VerificarUser["ID"],
 				'token' => hash('sha256', $codigo),
-				'expirationDate'  => date('Y-m-d H:i:s', strtotime('+1 hour'))
+				'expirationDate' => date('Y-m-d H:i:s', strtotime('+1 hour'))
 			);
 
 			$this->Toostao_model->SalvarCodigoPassword($arrayCodigo);
 
-			$link = "http://localhost/toostao/ApiToostao/Controller/viewResetPassword?token={$codigo}";
-
-			//3). Envia para o E-mail que o usuario informou
-			$subject = "Here is your verifcation code teste2";
-			$body = "teste: clique no link para redefinir sua senha:<br>" . $link;
-			$altbody = 'This is the body in plain text for non-HTML mail clients';
+			//3). Envia o código para o E-mail que o usuario informou
+			$subject = "Código para redefinir sua senha - Toostão";
+			$body = "Seu código de verificação é: <b>{$codigo}</b><br>Ele expira em 1 hora.";
+			$altbody = "Seu código de verificação é: {$codigo}. Ele expira em 1 hora.";
 			$email = $this->sendEmail($dados['Email'], $subject, $body, $altbody);
 			if ($email) {
 				return $this->responder(true, "verifique sua caixa de entrada ou ate o spam");
@@ -207,6 +196,10 @@ class Controller extends CI_Controller
 		$json = file_get_contents('php://input');
 		$dados = json_decode($json, true);
 
+		if (!isset($dados["Email"]) || !isset($dados["Codigo"]) || !isset($dados["Senha"])) {
+			return $this->responder(false, 'preencha os campos corretamente');
+		}
+
 		if (
 			!preg_match(PASSWORD_REQUIRED, $dados["Senha"]) ||
 			strlen($dados["Senha"]) < 12 ||
@@ -215,43 +208,50 @@ class Controller extends CI_Controller
 			return $this->responder(false, 'senha fraca');
 		}
 
-		$Senha = password_hash($dados["Senha"], PASSWORD_DEFAULT);
-		$userId = ["ID" => $dados["userId"]];
-		$codigoUser = $dados["token"];
+		$emailQuery = ["Email" => $dados["Email"]];
+		$codigoUsuario = $dados["Codigo"];
 
-		$Senhaigual = $this->Toostao_model->buscar_usuario($userId, "users");
-		$codigoDB = $this->Toostao_model->GetCodigoPassword($Senhaigual["ID"]);
-		$codigohash = hash('sha256', $codigoUser);
+		$Senhaigual = $this->Toostao_model->buscar_usuario($emailQuery, "users");
 
-		if (hash_equals($codigoDB, $codigohash)) {
-			if ($dados["Senha"] == $dados["Senha2"]) {
-				if (!password_verify($dados["Senha"], $Senhaigual['senha'])) {
-					$isValid = (array) $this->Toostao_model->verifyIsValidCodigoPassword($Senhaigual["ID"]);
-					if ($isValid["isValid"] == 1) {
-						$updatePassword = $this->Toostao_model->updatePassword($Senha, $Senhaigual["Email"]);
-						if ($updatePassword) {
-							$subject = "sobre a sua conta no toostão ltda";
-							$body = "<h1>senha redefinida com sucesso</h1>";
-							$altbody = 'senha redefinida com sucesso';
-							$this->sendEmail($Senhaigual["Email"], $subject, $body, $altbody);
-							$this->Toostao_model->updateIsValidCodigoPassword($Senhaigual["ID"]);
-							return $this->responder(true, 'senha trocada');
-						} else {
-							return $this->responder(false, 'erro ao trocar a senha');
-						}
-					} else {
-						return $this->responder(false, 'codigo invalido');
-					}
-				} else {
-					return $this->responder(false, 'senha igual a anterior');
-				}
-			} else {
-				return $this->responder(false, 'as senhas não batem');
-			}
-		} else {
+		if (!$Senhaigual["status"]) {
 			return $this->responder(false, 'codigo invalido');
 		}
-	} /////  OK falta enviar o email confirmando a troca
+
+		$registroCodigo = $this->Toostao_model->GetCodigoPassword($Senhaigual["ID"]);
+		$codigohash = hash('sha256', $codigoUsuario);
+
+		if (!$registroCodigo || !hash_equals($registroCodigo->token, $codigohash)) {
+			return $this->responder(false, 'codigo invalido');
+		}
+
+		if (strtotime($registroCodigo->expirationDate) < time()) {
+			return $this->responder(false, 'codigo expirado, solicite um novo');
+		}
+
+		$isValid = (array) $this->Toostao_model->verifyIsValidCodigoPassword($Senhaigual["ID"]);
+		if ($isValid["isValid"] != 1) {
+			return $this->responder(false, 'codigo ja utilizado, solicite um novo');
+		}
+
+		if (password_verify($dados["Senha"], $Senhaigual['senha'])) {
+			return $this->responder(false, 'senha igual a anterior');
+		}
+
+		$Senha = password_hash($dados["Senha"], PASSWORD_DEFAULT);
+		$updatePassword = $this->Toostao_model->updatePassword($Senha, $Senhaigual["Email"]);
+
+		if (!$updatePassword) {
+			return $this->responder(false, 'erro ao trocar a senha');
+		}
+
+		$subject = "sobre a sua conta no toostão ltda";
+		$body = "<h1>senha redefinida com sucesso</h1>";
+		$altbody = 'senha redefinida com sucesso';
+		$this->sendEmail($Senhaigual["Email"], $subject, $body, $altbody);
+		$this->Toostao_model->updateIsValidCodigoPassword($Senhaigual["ID"]);
+
+		return $this->responder(true, 'senha trocada');
+	} /////  OK
 
 	private function responder(bool $status, string $mensagem, array $extra = [])
 	{
@@ -260,36 +260,13 @@ class Controller extends CI_Controller
 		}
 		header('Content-Type: application/json');
 		echo json_encode(array_merge([
-			'status'   => $status,
+			'status' => $status,
 			'mensagem' => $mensagem,
 		], $extra));
 	} /////  OK
 
-	private function validarToken()
-	{
-		$headers = getallheaders();
-		if (!isset($headers['authorization'])) {
-			return null;
-		}
 
-		// Formato esperado: "Bearer <token>"
-		$authHeader = $headers['authorization'];
-		$token = str_replace('Bearer ', '', $authHeader);
-
-		try {
-			$decoded = JWT::decode($token, new Key(JWT_SECRET, 'HS256'));
-			return $decoded; // contém os dados do payload
-		} catch (ExpiredException $e) {
-			http_response_code(401);
-			$this->responder(false, "Token expirado");
-			exit;
-		} catch (\Exception $e) {
-			$this->responder(false, "Token invalido");
-			exit;
-		}
-	} /////  OK
-
-	private function gerarToken(String $userID)
+	private function gerarToken(string $userID)
 	{
 		$issuedAt = time();
 		$expira = $issuedAt + (60 * (60 * (2 * 24))); // 2 dias
@@ -306,7 +283,7 @@ class Controller extends CI_Controller
 		return $novoToken;
 	} /////  OK
 
-	private function sendEmail(String $email, String $subject, String $body, String $altbody)
+	private function sendEmail(string $email, string $subject, string $body, string $altbody)
 	{
 		$mail = new PHPMailer(true);
 		try {

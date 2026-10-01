@@ -30,3 +30,9 @@ user_guide_src/cilexer/pycilexer.egg-info/*
 *.sublime-project
 /tests/tests/
 /tests/results/
+
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+build/
+.env

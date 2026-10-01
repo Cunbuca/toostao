@@ -7,6 +7,10 @@ class PluggyService
     private $clientId;
     private $clientSecret;
     private $accessToken;
+    public function verificarItem($itemId)
+    {
+        return $this->request('GET', '/items/' . $itemId);
+    }
 
     public function __construct()
     {
@@ -96,9 +100,15 @@ class PluggyService
     |--------------------------------------------------------------------------
     */
 
-    public function buscarTransacoes($accountId)
+    public function buscarTransacoes($accountId, $cursor = null)
     {
-        return $this->request('GET', '/transactions?accountId=' . $accountId);
+        $endpoint = '/v2/transactions?accountId=' . $accountId;
+
+        if ($cursor) {
+            $endpoint .= '&after=' . urlencode($cursor);
+        }
+
+        return $this->request('GET', $endpoint);
     }
 
     /*

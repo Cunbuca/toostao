@@ -21,29 +21,18 @@ class CustomAppBar extends StatelessWidget
 
   @override
   Widget build(BuildContext context) {
-
     return AppBar(
-
-      title: Text (title, style: AppTextStyles.subtitle2,), 
-
+      title: Text(title, style: AppTextStyles.subtitle2),
       centerTitle: true,
-
       leading: IconButton(
-
         icon: const Icon(Icons.person),
-
         onPressed: onProfilePressed,
-
       ),
-
-
       actions: [
-
         IconButton(
           icon: const Icon(Icons.settings),
           onPressed: onSettingsPressed,
         ),
-
       ],
     );
   }

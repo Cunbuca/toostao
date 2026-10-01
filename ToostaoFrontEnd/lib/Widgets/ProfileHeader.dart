@@ -3,14 +3,13 @@ import '../Constants/Colors.dart';
 import '../Constants/TextStyles.dart';
 
 class ProfileHeader extends StatelessWidget {
-
   final String usuario;
   final String email;
 
   const ProfileHeader({
     super.key,
     required this.usuario,
-    required this.email
+    required this.email,
   });
 
   @override
@@ -22,20 +21,10 @@ class ProfileHeader extends StatelessWidget {
           radius: 50,
           child: Icon(Icons.person, size: 50),
         ),
-
         const SizedBox(height: 10),
-
-        Text(
-          usuario,
-          style: AppTextStyles.title1,
-        ),
-
-        Text(
-          email,
-          style: AppTextStyles.text1,
-        ),
+        Text(usuario, style: AppTextStyles.title1),
+        Text(email, style: AppTextStyles.text1),
       ],
     );
   }
-} 
-
+}

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../Constants/Colors.dart';
 
-
 class AppTextStyles {
   static final title1 = GoogleFonts.poppins(
     fontSize: 30,
@@ -10,11 +9,10 @@ class AppTextStyles {
     color: ColorWhite,
   );
 
-    static final title2 = GoogleFonts.poppins(
+  static final title2 = GoogleFonts.poppins(
     fontSize: 30,
     fontWeight: FontWeight.bold, //preto
   );
-
 
   static final subtitle1 = GoogleFonts.poppins(
     fontSize: 20,
@@ -22,7 +20,7 @@ class AppTextStyles {
     color: ColorWhite
   );
 
-    static final subtitle2 = GoogleFonts.poppins(
+  static final subtitle2 = GoogleFonts.poppins(
     fontSize: 20,
     fontWeight: FontWeight.w600, //preto
   );
@@ -32,7 +30,7 @@ class AppTextStyles {
     color: ColorWhite,
   );
 
-    static final text2 = GoogleFonts.poppins(
+  static final text2 = GoogleFonts.poppins(
     fontSize: 13, //preto
   );
 }

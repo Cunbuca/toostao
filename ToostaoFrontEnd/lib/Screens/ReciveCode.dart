@@ -35,7 +35,7 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
     final codigo = controllers.map((c) => c.text).join();
     
     final response = await http.post(
-      Uri.parse('$apiBase/toostao/ApiToostao/controller/ReciveResetPassword'),
+      Uri.parse('$apiBase/toostao/ApiToostao/index.php/Controller/ResetPassword'),
 
       headers: {'Content-Type': 'application/json'},
 
@@ -53,7 +53,7 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
       return;
     } else {
       if (dados['status'] == true) {
-        mostrarErro('Email Enviado');
+        mostrarErro('Senha alterada com sucesso!');
 
         if (dados != null && dados['status'] == true) {
           Navigator.pushReplacement(
