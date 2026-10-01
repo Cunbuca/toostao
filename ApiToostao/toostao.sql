@@ -2,20 +2,13 @@
 -- version 5.2.1
 -- https://www.phpmyadmin.net/
 --
--- Host: 127.0.0.1
--- Tempo de geração: 19/09/2026 às 01:11
+-- Tempo de geração: 01/10/2026 às 22:08
 -- Versão do servidor: 10.4.32-MariaDB
 -- Versão do PHP: 8.2.12
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
 SET time_zone = "+00:00";
-
-
-/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
-/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
-/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
-/*!40101 SET NAMES utf8mb4 */;
 
 --
 -- Banco de dados: `toostao`
@@ -28,18 +21,13 @@ SET time_zone = "+00:00";
 --
 
 CREATE TABLE `changepassword` (
-  `id` int(255) NOT NULL,
-  `idUser` int(255) NOT NULL,
+  `ID` int(255) NOT NULL,
+  `userID` int(255) NOT NULL,
   `token` varchar(255) NOT NULL,
   `creationDate` timestamp NOT NULL DEFAULT current_timestamp(),
   `expirationDate` timestamp NULL DEFAULT NULL,
   `isValid` tinyint(1) NOT NULL DEFAULT 1
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
---
--- Despejando dados para a tabela `changepassword`
---
-
 
 -- --------------------------------------------------------
 
@@ -52,6 +40,20 @@ CREATE TABLE `conexoes_pluggy` (
   `idPluggy` int(11) NOT NULL,
   `item_id` varchar(100) NOT NULL,
   `criado_em` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Estrutura para tabela `deleteaccount`
+--
+
+CREATE TABLE `deleteaccount` (
+  `ID` int(255) NOT NULL,
+  `userID` int(255) NOT NULL,
+  `token` varchar(255) NOT NULL,
+  `expirationDate` date NOT NULL,
+  `isValid` tinyint(1) NOT NULL DEFAULT 1
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
@@ -70,6 +72,9 @@ CREATE TABLE `users` (
   `StatusDaContaToken` varchar(255) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+--
+-- Despejando dados para a tabela `users`
+--
 
 --
 -- Índices para tabelas despejadas
@@ -78,19 +83,30 @@ CREATE TABLE `users` (
 --
 -- Índices de tabela `changepassword`
 --
+
 ALTER TABLE `changepassword`
-  ADD PRIMARY KEY (`id`),
-  ADD KEY `idUser` (`idUser`);
+  ADD PRIMARY KEY (`ID`),
+  ADD KEY `idUser` (`userID`);
 
 --
 -- Índices de tabela `conexoes_pluggy`
 --
+
 ALTER TABLE `conexoes_pluggy`
   ADD PRIMARY KEY (`Id`);
 
 --
+-- Índices de tabela `deleteaccount`
+--
+
+ALTER TABLE `deleteaccount`
+  ADD PRIMARY KEY (`ID`),
+  ADD KEY `userID` (`userID`);
+
+--
 -- Índices de tabela `users`
 --
+
 ALTER TABLE `users`
   ADD PRIMARY KEY (`ID`),
   ADD UNIQUE KEY `NomeDeUsuario` (`NomeDeUsuario`),
@@ -103,20 +119,29 @@ ALTER TABLE `users`
 --
 -- AUTO_INCREMENT de tabela `changepassword`
 --
+
 ALTER TABLE `changepassword`
-  MODIFY `id` int(255) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=66;
+  MODIFY `ID` int(255) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=69;
 
 --
 -- AUTO_INCREMENT de tabela `conexoes_pluggy`
 --
+
 ALTER TABLE `conexoes_pluggy`
   MODIFY `Id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT de tabela `deleteaccount`
+--
+
+ALTER TABLE `deleteaccount`
+  MODIFY `ID` int(255) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=12;
 
 --
 -- AUTO_INCREMENT de tabela `users`
 --
 ALTER TABLE `users`
-  MODIFY `ID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=86;
+  MODIFY `ID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=91;
 
 --
 -- Restrições para tabelas despejadas
@@ -125,10 +150,14 @@ ALTER TABLE `users`
 --
 -- Restrições para tabelas `changepassword`
 --
-ALTER TABLE `changepassword`
-  ADD CONSTRAINT `changepassword_ibfk_1` FOREIGN KEY (`idUser`) REFERENCES `users` (`ID`);
-COMMIT;
 
-/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
-/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
-/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
+ALTER TABLE `changepassword`
+  ADD CONSTRAINT `changepassword_ibfk_1` FOREIGN KEY (`userID`) REFERENCES `users` (`ID`);
+
+--
+-- Restrições para tabelas `deleteaccount`
+--
+
+ALTER TABLE `deleteaccount`
+  ADD CONSTRAINT `deleteaccount_ibfk_1` FOREIGN KEY (`userID`) REFERENCES `users` (`ID`);
+COMMIT;

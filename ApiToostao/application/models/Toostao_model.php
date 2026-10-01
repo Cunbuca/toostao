@@ -130,17 +130,17 @@ class Toostao_model extends CI_Model
         $this->db->update($tabela, $update);
     } /////  OK
 
-    public function verifyIsValidCodigoPassword(String $idUser)
+    public function verifyIsValidCodigoPassword(String $idUser, string $table)
     {
         $registro = $this->db
             ->select('isValid')
-            ->from('changepassword')
+            ->from($table)
             ->where('userID', $idUser)
-            ->order_by('id', 'DESC')
+            ->order_by('ID', 'DESC')
             ->limit(1)
             ->get()
             ->row();
-        return $registro;
+        return (array) $registro;
     } /////  OK
 
     public function getUserIdByTokenHash(String $tokenHash, String $table)

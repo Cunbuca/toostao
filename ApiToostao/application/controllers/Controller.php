@@ -448,8 +448,8 @@ class Controller extends CI_Controller
 		if ($userDB['status'] == false) {
 			return $this->responder(HTTP_BAD_REQUEST, "usuario não encontrado");
 		} else {
-			$this->VerificarStatusDaConta($userDB["StatusDaConta"]);
 			if (password_verify($dados["Senha"], $userDB['senha'])) {
+				$this->VerificarStatusDaConta($userDB["StatusDaConta"]);
 				$token = hash('sha256', bin2hex(random_bytes(32)));
 				$expirationDate  = date('Y-m-d', strtotime('+15 days'));
 
@@ -472,15 +472,6 @@ class Controller extends CI_Controller
 				return $this->responder(HTTP_UNAUTHORIZED, "Senha invalida");
 			}
 		}
-
-		/*
-			--1) Usuario aperta botão no front end para deletar conta coloca a senha para validar ser ele mesmo
-			--2) O Back-End recebe os dados valida se a senha esta correta maybe(reutilizando a func Login)
-			--3) cria um pedido de exclusao de conta com token, a chave extrangeira do id do usuario que fez o pedido de exclusão, com a data que vai expirar = nowdate + 15 days, e muda o os status da conta do user para 2
-			5) envia um email avisando que a conta sera excluida permanentemanete em 15 dias  com um link para cancelar a exclusão da conta alem de mudar o is_valid da conta para 2 simolizando que a conta esta SoftDelete
-			6) Apos os 15 dias deleta todos os dados da conta inclusive em outras tabelas como a de login se o usuario não cancelar
-			7) Se o usuario entrar no link enviado por email e cancelar confirmando a senha dele muda o status da conta para 1 novamente
-		*/
 	}
 
 	#[OA\POST(
@@ -606,7 +597,7 @@ class Controller extends CI_Controller
 
 		//0.1). Salva na tabela changePassword
 		$arrayCodigo = array(
-			'idUser' => $VerificarUser["ID"],
+			'userID' => $VerificarUser["ID"],
 			'token' => hash('sha256', $codigo),
 			'expirationDate'  => date('Y-m-d H:i:s', strtotime('+1 hour'))
 		);
@@ -814,7 +805,7 @@ class Controller extends CI_Controller
 		if (hash_equals($codigoDB, $codigohash)) {
 			if ($dados["Senha"] == $dados["Senha2"]) {
 				if (!password_verify($dados["Senha"], $Senhaigual['senha'])) {
-					$isValid = (array) $this->Toostao_model->verifyIsValidCodigoPassword($Senhaigual["ID"]);
+					$isValid = $this->Toostao_model->verifyIsValidCodigoPassword($Senhaigual["ID"], "changepassword");
 					if ($isValid["isValid"] == 1) {
 						$updatePassword = $this->Toostao_model->updatePassword($Senha, $Senhaigual["Email"]);
 						if ($updatePassword) {
@@ -822,7 +813,7 @@ class Controller extends CI_Controller
 							$body = "<h1>senha redefinida com sucesso</h1>";
 							$altbody = 'senha redefinida com sucesso';
 							$this->sendEmail($Senhaigual["Email"], $subject, $body, $altbody);
-							$this->Toostao_model->updateStatus(['idUser', $Senhaigual["ID"]], ['isValid' => 0], 'changepassword');
+							$this->Toostao_model->updateStatus(['userID', $Senhaigual["ID"]], ['isValid' => 0], 'changepassword');
 							return $this->responder(HTTP_OK, 'senha trocada');
 						} else {
 							return $this->responder(HTTP_INTERNAL_SERVER_ERROR, 'erro ao trocar a senha');
@@ -964,10 +955,14 @@ class Controller extends CI_Controller
 			return $this->responder(HTTP_BAD_REQUEST, "usuario não encontrado");
 		} else {
 			if (password_verify($dados["Senha"], $userDB['senha'])) {
-				$this->Toostao_model->updateStatus(['ID', $dados["userID"]], ['StatusDaConta' => 1], 'users');
-				//varificar o ultimo pedido de deleta da conta esta com o is valid == 0
-				$this->Toostao_model->updateStatus2(['userID', $dados["userID"]], ['isValid' => 0], 'deleteaccount');
-				return $this->responder(HTTP_OK, "conta recuperada com sucesso");
+				$isValid = $this->Toostao_model->verifyIsValidCodigoPassword($dados["userID"], "deleteaccount");
+				if ($isValid["isValid"] == 1) {
+					$this->Toostao_model->updateStatus2(['userID', $dados["userID"]], ['isValid' => 0], 'deleteaccount');
+					$this->Toostao_model->updateStatus(['ID', $dados["userID"]], ['StatusDaConta' => 1], 'users');
+					return $this->responder(HTTP_OK, "conta recuperada com sucesso");
+				} else {
+					$this->responder(HTTP_CONFLICT ,"Esta conta não esta deletada para ser recuperada");
+				}
 			} else {
 				return $this->responder(HTTP_UNAUTHORIZED, "Senha invalida");
 			}
@@ -1056,16 +1051,17 @@ class Controller extends CI_Controller
 	public function viewResetPassword()
 	{
 		$token = $this->input->get('token');
-		$userId = $this->Toostao_model->getUserIdByTokenHash($token, "changepassword");
+		$userId = $this->Toostao_model->getUserIdByTokenHash(hash('sha256', $token), "changepassword");
 		if ($userId) {
 			http_response_code(HTTP_OK);
 			return $this->load->view('resetPassword_view', ['token' => $token, 'userId' => $userId]);
 		}
+		http_response_code(HTTP_BAD_REQUEST);
 		return $this->load->view(
 			'erro_view',
 			[
-				'title' => "Erro ao cancelar o delete da conta",
-				'title2' => "Não foi possível cancelar o delete da conta",
+				'title' => "Erro ao Trocar a senha",
+				'title2' => "Não foi possível trocar a senha da conta",
 				'paragrafo' => "Ocorreu um erro inesperado ao processar sua solicitação. Verifique os dados informados e tente novamente.",
 				'errorCode' => "ERRO_CANCELSOFTDELETE"
 			]
@@ -1082,7 +1078,8 @@ class Controller extends CI_Controller
 		$dados = json_decode($json, true);
 
 		if (empty($dados)) {
-			return $this->responder(HTTP_BAD_REQUEST, 'preencha todos os campos');
+			$this->responder(HTTP_BAD_REQUEST, 'preencha todos os campos');
+			exit;
 		}
 		return $dados;
 	}

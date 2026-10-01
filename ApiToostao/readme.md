@@ -7,7 +7,7 @@ feito como TCC.
 ### Produzido Por:
 
 - Pedro Honorato de Paula;
-- Saulo Rodrigues Donha, Como Amostrdinho; 
+- Saulo Rodrigues Donha, Como Amostradinho; 
 - Vinicius Oliveira Alfinito;
 - Guilherme Gomes de Souza;
 - Pedro Neves.

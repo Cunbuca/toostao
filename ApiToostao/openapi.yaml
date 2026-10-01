@@ -8,7 +8,7 @@ info:
   version: 1.0-Jormungandr
 servers:
   -
-    url: 'https://toostao.up.railway.app/'
+    url: 'https://toostao-jormungandr.up.railway.app/'
     description: 'Servidor de Produção (Railway)'
   -
     url: 'http://localhost/toostao/ApiToostao/'
@@ -146,6 +146,7 @@ paths:
                 properties:
                   mensagem: { type: string, example: 'Login realizado' }
                   NewToken: { type: string, example: eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJ0b29zdGF... }
+                  userID: { type: integer, example: '67' }
                 type: object
         '400':
           description: 'Requisição inválida (Campos obrigatórios ausentes quando o token não é fornecido)'
