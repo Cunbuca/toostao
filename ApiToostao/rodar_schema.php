@@ -10,12 +10,12 @@ if ($env) {
 	}
 }
 
-define('PASSWORD', $_ENV['PASSWORD']);
+define('PASSWORD_SERVER', $_ENV['PASSWORD_SERVER']);
 
 $host = "altaria.proxy.rlwy.net";
 $port = 50495;
 $user = "root";
-$pass = PASSWORD;
+$pass = PASSWORD_SERVER;
 $db   = "railway";
 
 $mysqli = new mysqli($host, $user, $pass, $db, $port);

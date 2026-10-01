@@ -413,7 +413,7 @@ class Controller extends CI_Controller
 			return $this->responder(HTTP_OK, 'Login realizado', ['NewToken' => $this->gerarToken($validarToken['sub']), 'userID' => $validarToken['sub']]);
 		} else {
 			if (empty($dados)) {
-				return $this->responder(HTTP_BAD_REQUEST, 'preencha todos os campos dentro');
+				return $this->responder(HTTP_BAD_REQUEST, 'preencha todos os campos');
 			} else {
 				$userExistence = $this->Toostao_model->verify_users_existence(null, $dados['Email']);
 				if ($userExistence) {
@@ -1087,7 +1087,7 @@ class Controller extends CI_Controller
 	private function responder(int $status, string $mensagem, array $extra = [])
 	{
 		//Ropopinpim. Author: Kennedy Roberto
-		//header('Content-Type: application/json');
+		header('Content-Type: application/json');
 		http_response_code($status);
 		echo json_encode(array_merge(['mensagem' => $mensagem], $extra));
 	}

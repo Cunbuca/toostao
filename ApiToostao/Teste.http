@@ -1,0 +1,83 @@
+##########################################################################
+
+# @name Cadastro
+# Criar um novo usuario na tabela 'users'
+POST {{host}}/Controller/cadastro HTTP/1.1
+content-type: application/json
+
+{
+    "nome":     "xana3",
+    "usuario":  "xaninha3",
+    "Email":    "xana3@gmail.com",
+    "senha":    "1234567890A@"
+}
+
+##########################################################################
+
+# @name Login
+# Fazer login com o usuario cadastrado na tabela 'users'
+POST {{host}}/Controller/login HTTP/1.1
+content-type: application/json
+
+{
+    "Email": "xana3@gmail.com",
+    "Senha": "1234567890A@"
+}
+
+##########################################################################
+
+# @name LoginJWT
+#Login Automático por token JWT
+@JWT = {{Login.response.body.$.NewToken}}
+@DATA_JWT = {{Login.response.headers.Date}}
+POST  {{host}}/Controller/login HTTP/1.1
+content-type: application/json
+Authorization: Bearer {{JWT}}
+
+##########################################################################
+
+# @name EsqueciSenha
+# Troca de Senha (enviar codigo de troca de senha para o email)
+POST {{host}}/Controller/esqueciSenha HTTP/1.1
+content-type: application/json
+
+{
+    "Email": "xana2@gmail.com"
+}
+
+##########################################################################
+
+# @name SoftDeleteAccount
+# Faz o pedido de delatar a conta
+POST {{host}}/Controller/SoftDeleteAccount HTTP/1.1
+content-type: application/json
+
+{
+    "Senha": "1234567890A@t",
+    "userID": 90
+}
+
+##########################################################################
+
+# @name ValidarEmail
+# Validar email (view)
+POST {{host}}/Controller/ValidarEmail HTTP/1.1
+content-type: application/json
+
+{
+    "token": ""
+}
+
+##########################################################################
+
+# @name ResetPassword
+# Troca a senha (view)
+POST {{host}}/Controller/ResetPassword HTTP/1.1
+content-type: application/json
+
+{
+    "token": "s",
+    "Senha": "1234567890A@",
+    "Senha2": "s",
+    "userId": 67
+}
