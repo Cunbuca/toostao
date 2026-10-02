@@ -1068,6 +1068,11 @@ class Controller extends CI_Controller
 		);
 	}
 
+	public function DailyAccountDelete() {
+		$this->Toostao_model->MassiveDelete();
+		//return $this->responder(HTTP_OK, "contas softDeletadas a 15 dias deletadas",["QtdContasDeletadas" => $QtdContasDeletadas]);
+	}
+
 	////////////////////////////////////
 	/*Private function (Funcionam)*/
 	////////////////////////////////////

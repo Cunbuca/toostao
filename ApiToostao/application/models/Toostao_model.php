@@ -163,6 +163,22 @@ class Toostao_model extends CI_Model
         }
     }
 
+    public function MassiveDelete(){
+        $query = $this->db
+            ->select("userID")
+            ->from("deleteaccount")
+            ->where("isValid", 1)
+            ->where("expirationDate<=", 'CURDATE()', false)
+            ->get();
+        $result = $query->result_array();
+        $num_rows = $query->num_rows();
+        var_dump($result);
+        foreach ($result as $value){
+            echo $value["userID"];
+        }
+        return;
+    }
+
     public function SalvarItemPluggy(array $dados)
     {
         return $this->db->insert('conexoes_pluggy', $dados);
