@@ -1,7 +1,7 @@
 ## Default
-@nome = xana4
-@usuario = xaninha4
-@email = xana4@gmail.com
+@nome = deletarAccount2
+@usuario = xX_deletarAccount_2
+@email = deletarAccount2@gmail.com
 @senha = 1234567890A@
 
 ## Others
@@ -51,7 +51,7 @@ POST {{host}}/Controller/esqueciSenha HTTP/1.1
 content-type: application/json
 
 {
-    "Email": "{{email}}",
+    "Email": "{{email}}"
 }
 
 ##########################################################################
@@ -63,11 +63,11 @@ content-type: application/json
 
 {
     "Senha": "{{senha}}",
-    "userID": 91
+    "userID": 92
 }
 
 ##########################################################################
-
+#[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[Não Usar]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]#
 # @name DailyAccountDelete
 # Faz o pedido de delatar a conta
 POST {{host}}/Controller/DailyAccountDelete HTTP/1.1

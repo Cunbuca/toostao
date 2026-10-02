@@ -576,13 +576,8 @@ class Controller extends CI_Controller
 
 	public function esqueciSenha()
 	{
+		$dados = $this->reciveDados();
 		//1). Recebeu o pedido com o E-mail para enviar o codigo e que o usuario ja tem uma conta
-		$json = file_get_contents('php://input');
-		$dados = json_decode($json, true);
-
-		if (!$dados) {
-			return $this->responder(HTTP_BAD_REQUEST, 'preencha os campos corretamente');
-		}
 
 		$emailQuery = ["Email" => $dados['Email']];
 
@@ -1088,7 +1083,6 @@ class Controller extends CI_Controller
 	{
 		$json = file_get_contents('php://input');
 		$dados = json_decode($json, true);
-
 		if (empty($dados)) {
 			$this->responder(HTTP_BAD_REQUEST, 'preencha todos os campos');
 			exit;
