@@ -23,12 +23,32 @@ $mysqli = new mysqli($host, $user, $pass, $db, $port);
 if ($mysqli->connect_error) {
     die("Erro na conexão: " . $mysqli->connect_error);
 }
-/*
-$sql = "SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS changepassword, conexoes_pluggy, users;
-SET FOREIGN_KEY_CHECKS = 1;";
-*/
-$sql = file_get_contents(__DIR__ . '/toostao.sql');
+
+echo "rodar toostao.sql (1)\n";
+echo "deletar tudo (2)\n";
+        
+$res = trim(fgets(STDIN));
+$palavra = "Railway";
+
+if ($res == "2"){
+    echo "Digite: \"" . $palavra . "\" para deletar todo o Banco de Dados: ";
+    $res2 = trim(fgets(STDIN));
+    if ($res2 == $palavra){
+    $sql = "SET FOREIGN_KEY_CHECKS = 0; 
+    DROP TABLE IF EXISTS changepassword, deleteaccount, conexoes_pluggy, users; 
+    SET FOREIGN_KEY_CHECKS = 1;";
+
+    echo "Deletando todo o banco!!";
+    }else{
+        echo "digitou errado execute o arquivo de novo para tentar novamente";
+        exit;
+    }
+}else if($res == "1"){
+    $sql = file_get_contents(__DIR__ . '/toostao.sql');
+}else{
+    echo "digitou errado execute o arquivo de novo para tentar novamente";
+    exit;
+}
 
 if ($mysqli->multi_query($sql)) {
     do {

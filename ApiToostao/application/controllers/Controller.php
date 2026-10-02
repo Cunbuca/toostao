@@ -8,6 +8,7 @@ define('RESEND_MAIL_API_KEY', $_ENV['RESEND_MAIL_API_KEY']);
 define('PRODUCTION_EMAIL', $_ENV['PRODUCTION_EMAIL']);
 define('DEVELOPMENT_EMAIL', $_ENV['DEVELOPMENT_EMAIL']);
 define('LINK_SOFTDELETE', $_ENV['LINK_SOFTDELETE']);
+define('DELETE_PASSWORD', $_ENV['DELETE_PASSWORD']);
 define('PASSWORD_REQUIRED', '/^(?=.*[a-zA-Z])(?=.*\\d)(?=.*[!@#$%^&*(),.?\":{}|<>_#\\-+=§\\[\\]]).+$/');
 
 // Define o codigo de respostas HTTP
@@ -961,7 +962,7 @@ class Controller extends CI_Controller
 					$this->Toostao_model->updateStatus(['ID', $dados["userID"]], ['StatusDaConta' => 1], 'users');
 					return $this->responder(HTTP_OK, "conta recuperada com sucesso");
 				} else {
-					$this->responder(HTTP_CONFLICT ,"Esta conta não esta deletada para ser recuperada");
+					$this->responder(HTTP_CONFLICT, "Esta conta não esta deletada para ser recuperada");
 				}
 			} else {
 				return $this->responder(HTTP_UNAUTHORIZED, "Senha invalida");
@@ -1068,9 +1069,15 @@ class Controller extends CI_Controller
 		);
 	}
 
-	public function DailyAccountDelete() {
-		$this->Toostao_model->MassiveDelete();
-		//return $this->responder(HTTP_OK, "contas softDeletadas a 15 dias deletadas",["QtdContasDeletadas" => $QtdContasDeletadas]);
+	public function DailyAccountDelete()
+	{
+		$dados = $this->reciveDados();
+		if ($dados["DELETE_PASSWORD"] == DELETE_PASSWORD) {
+			$deletadas = $this->Toostao_model->MassiveDelete();
+		}else{
+			return $this->responder(HTTP_UNAUTHORIZED, "Senha Incorreta");
+		}
+		return $this->responder(HTTP_OK, "contas softDeletadas a 15 dias deletadas", ["QtdContasDeletadas" => $deletadas["qtd"]]);
 	}
 
 	////////////////////////////////////

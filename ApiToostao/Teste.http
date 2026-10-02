@@ -73,4 +73,8 @@ content-type: application/json
 POST {{host}}/Controller/DailyAccountDelete HTTP/1.1
 content-type: application/json
 
+{
+    "DELETE_PASSWORD": "0ac46f1d8a8d196c4de53932f24e49095570bb69648189e1371e4a7b1133152e"
+}
+
 ##########################################################################

@@ -163,7 +163,9 @@ class Toostao_model extends CI_Model
         }
     }
 
-    public function MassiveDelete(){
+    public function MassiveDelete()
+    {
+        $resposta = [];
         $query = $this->db
             ->select("userID")
             ->from("deleteaccount")
@@ -172,11 +174,17 @@ class Toostao_model extends CI_Model
             ->get();
         $result = $query->result_array();
         $num_rows = $query->num_rows();
-        var_dump($result);
-        foreach ($result as $value){
-            echo $value["userID"];
+        if ($num_rows >= 1) {
+            foreach ($result as $value) {
+                $this->db
+                    ->where("ID", $value["userID"])
+                    ->delete("users");
+                array_push($resposta, $value["userID"]);
+            }
+        }else{
+            return ["qtd" => 0];
         }
-        return;
+        return ["each" => $resposta, "qtd" => count($resposta)];
     }
 
     public function SalvarItemPluggy(array $dados)

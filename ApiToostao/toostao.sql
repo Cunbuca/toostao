@@ -121,7 +121,7 @@ ALTER TABLE `users`
 --
 
 ALTER TABLE `changepassword`
-  MODIFY `ID` int(255) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=69;
+  MODIFY `ID` int(255) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=1;
 
 --
 -- AUTO_INCREMENT de tabela `conexoes_pluggy`
@@ -135,13 +135,13 @@ ALTER TABLE `conexoes_pluggy`
 --
 
 ALTER TABLE `deleteaccount`
-  MODIFY `ID` int(255) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=12;
+  MODIFY `ID` int(255) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=1;
 
 --
 -- AUTO_INCREMENT de tabela `users`
 --
 ALTER TABLE `users`
-  MODIFY `ID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=91;
+  MODIFY `ID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=1;
 
 --
 -- Restrições para tabelas despejadas
@@ -151,13 +151,17 @@ ALTER TABLE `users`
 -- Restrições para tabelas `changepassword`
 --
 
-ALTER TABLE `changepassword`
-  ADD CONSTRAINT `changepassword_ibfk_1` FOREIGN KEY (`userID`) REFERENCES `users` (`ID`);
+ALTER TABLE `changepassword` 
+ ADD CONSTRAINT `changepassword_ibfk_1` FOREIGN KEY (`userID`) REFERENCES `users`(`ID`) 
+ ON DELETE CASCADE ON UPDATE RESTRICT;
 
 --
 -- Restrições para tabelas `deleteaccount`
 --
 
-ALTER TABLE `deleteaccount`
-  ADD CONSTRAINT `deleteaccount_ibfk_1` FOREIGN KEY (`userID`) REFERENCES `users` (`ID`);
+ALTER TABLE `deleteaccount` 
+  ADD CONSTRAINT `deleteaccount_ibfk_1` FOREIGN KEY (`userID`) REFERENCES `users`(`ID`) 
+  ON DELETE CASCADE ON UPDATE RESTRICT;
+
+-- Commit
 COMMIT;
