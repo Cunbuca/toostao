@@ -90,10 +90,12 @@ class _LoginScreenState extends State<LoginScreen> {
     if (dados['status'] == true) {
       if (dados['NewToken'] != null) {
         await prefs.setString('token', dados['NewToken']);
-        if (dados['Nome'] != null)
+        if (dados['Nome'] != null) {
           await prefs.setString('usuario', dados['Nome']);
-        if (dados['Email'] != null)
+        }
+        if (dados['Email'] != null) {
           await prefs.setString('email', dados['Email']);
+        }
       }
       Navigator.pushReplacement(
         context,

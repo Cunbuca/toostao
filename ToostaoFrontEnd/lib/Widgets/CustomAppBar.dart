@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import '../Constants/Colors.dart';
+import 'package:rive_animated_icon/rive_animated_icon.dart';
 import '../Constants/TextStyles.dart';
+import 'AutoPlayRiveIcon.dart';
 
 class CustomAppBar extends StatelessWidget
     implements PreferredSizeWidget {
@@ -25,7 +26,13 @@ class CustomAppBar extends StatelessWidget
       title: Text(title, style: AppTextStyles.subtitle2),
       centerTitle: true,
       leading: IconButton(
-        icon: const Icon(Icons.person),
+        icon: const AutoPlayRiveIcon(
+          riveIcon: RiveIcon.profile,
+          width: 24,
+          height: 24,
+          color: Colors.black,
+          strokeWidth: 3,
+        ),
         onPressed: onProfilePressed,
       ),
       actions: [

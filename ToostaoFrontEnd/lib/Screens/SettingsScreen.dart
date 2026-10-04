@@ -166,7 +166,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               Text(
                 'Trabalho de Conclusão de Curso.',
                 style: AppTextStyles.text1.copyWith(
-                  color: ColorWhite.withOpacity(0.7),
+                  color: ColorWhite.withValues(alpha: 0.7),
                 ),
               ),
             ],
@@ -208,7 +208,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
               ),
-              Icon(Icons.chevron_right, color: corSeta ?? ColorWhite.withOpacity(0.5)),
+              Icon(Icons.chevron_right, color: corSeta ?? ColorWhite.withValues(alpha: 0.5)),
             ],
           ),
         ),

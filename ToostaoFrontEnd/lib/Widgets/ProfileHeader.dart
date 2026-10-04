@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../Constants/Colors.dart';
 import '../Constants/TextStyles.dart';
 
 class ProfileHeader extends StatelessWidget {

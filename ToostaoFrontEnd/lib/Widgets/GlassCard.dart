@@ -20,9 +20,9 @@ class GlassCard extends StatelessWidget {
     return Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: ColorWhite.withOpacity(tintOpacity),
+        color: ColorWhite.withValues(alpha: tintOpacity),
         borderRadius: BorderRadius.circular(borderRadius),
-        border: Border.all(color: ColorWhite.withOpacity(0.16)),
+        border: Border.all(color: ColorWhite.withValues(alpha: 0.16)),
       ),
       child: child,
     );

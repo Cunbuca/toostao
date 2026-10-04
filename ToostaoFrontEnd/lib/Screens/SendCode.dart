@@ -23,7 +23,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
   final String apiBase = kIsWeb ? 'http://localhost' : 'http://10.0.2.2';
 
   Future<void> sendToBackend() async {
-    if (emailController.text.trim().length < 1) {
+    if (emailController.text.trim().isEmpty) {
       mostrarErro('Digite um e-mail.');
       return;
     }

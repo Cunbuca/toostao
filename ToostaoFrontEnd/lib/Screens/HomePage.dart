@@ -8,10 +8,12 @@ import 'ConnectBankScreen.dart';
 import 'TransactionsPage.dart';
 import 'package:rive_animated_icon/rive_animated_icon.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../Widgets/AutoPlayRiveIcon.dart';
 
 /// HOME PAGE
-/// Visual baseado no wireframe (moeda "Toostão" central, cards em efeito
-/// vidro fosco e carrossel que gira sozinho mas é arrastável), com os
+/// Saudação com avatar + nome de quem está logado, cards em efeito
+/// vidro fosco e carrossel que gira sozinho mas é arrastável, com os
 /// dados vindos de verdade da Pluggy (saldo, gastos de hoje, contas).
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -20,36 +22,36 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage>
-    with SingleTickerProviderStateMixin {
+class _HomePageState extends State<HomePage> {
   final PluggyService pluggyService = PluggyService();
 
-  late final AnimationController _moedaController;
-  late final Animation<double> _moedaFlutuacao;
+  String? _nomeUsuario;
 
   bool carregando = true;
   List contas = [];
   double saldoTotal = 0;
   double gastosHoje = 0;
+  Map<String, String?> _logosPorItemId = {};
 
   @override
   void initState() {
     super.initState();
-    _moedaController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 7),
-    )..repeat(reverse: true);
-
-    _moedaFlutuacao = Tween<double>(begin: -5, end: 5).animate(
-      CurvedAnimation(parent: _moedaController, curve: Curves.easeInOut),
-    );
-
+    _carregarNomeUsuario();
     carregarDados();
+  }
+
+  Future<void> _carregarNomeUsuario() async {
+    final prefs = await SharedPreferences.getInstance();
+    final nome = prefs.getString('usuario');
+    if (mounted) {
+      setState(() {
+        _nomeUsuario = nome;
+      });
+    }
   }
 
   @override
   void dispose() {
-    _moedaController.dispose();
     super.dispose();
   }
 
@@ -62,6 +64,15 @@ class _HomePageState extends State<HomePage>
 
     try {
       final resultado = await pluggyService.buscarContas();
+      final bancos = await pluggyService.buscarBancosVinculados();
+
+      final novoMapaLogos = <String, String?>{};
+      for (final banco in bancos) {
+        final itemId = banco['itemId']?.toString();
+        if (itemId != null) {
+          novoMapaLogos[itemId] = banco['logoUrl']?.toString();
+        }
+      }
 
       double saldo = 0;
       double gastos = 0;
@@ -110,6 +121,7 @@ class _HomePageState extends State<HomePage>
           contas = resultado;
           saldoTotal = saldo;
           gastosHoje = gastos;
+          _logosPorItemId = novoMapaLogos;
         });
       }
     } catch (e) {
@@ -131,11 +143,42 @@ class _HomePageState extends State<HomePage>
     carregarDados();
   }
 
+  Widget _logoDoBanco(String? itemId) {
+    final logoUrl = itemId != null ? _logosPorItemId[itemId] : null;
+
+    if (logoUrl == null || logoUrl.isEmpty) {
+      return const Icon(
+        Icons.account_balance_wallet_outlined,
+        color: ColorWhite,
+        size: 24,
+      );
+    }
+
+    return SvgPicture.network(
+      logoUrl,
+      width: 24,
+      height: 24,
+      placeholderBuilder: (context) => const SizedBox(
+        width: 24,
+        height: 24,
+        child: Center(
+          child: SizedBox(
+            width: 14,
+            height: 14,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+        ),
+      ),
+      errorBuilder: (context, error, stackTrace) => const Icon(
+        Icons.account_balance_wallet_outlined,
+        color: ColorWhite,
+        size: 24,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final safeWidth = MediaQuery.sizeOf(context).width - 40;
-    final moedaSize = (safeWidth * 0.58).clamp(170.0, 220.0);
-
     return Scaffold(
       backgroundColor: ColorGreblu,
       body: SafeArea(
@@ -153,25 +196,37 @@ class _HomePageState extends State<HomePage>
                       ),
                     ),
 
-                    // MOEDA TOOSTÃO — elemento central de marca
-                    SizedBox(
-                      height: moedaSize + 16,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: AnimatedBuilder(
-                          animation: _moedaFlutuacao,
-                          builder: (context, child) {
-                            return Transform.translate(
-                              offset: Offset(0, _moedaFlutuacao.value),
-                              child: child,
-                            );
-                          },
-                          child: Image.asset(
-                            'assets/img/moedaTsemfundo.png',
-                            width: moedaSize,
-                            height: moedaSize,
-                            fit: BoxFit.contain,
-                          ),
+                    // SAUDAÇÃO — avatar (placeholder até a tela de perfil
+                    // do seu colega estar pronta) + nome de quem está logado,
+                    // centralizado e grande, ocupando o espaço que a moeda
+                    // ocupava antes
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 24),
+                      child: Center(
+                        child: Column(
+                          children: [
+                            CircleAvatar(
+                              radius: 40,
+                              backgroundColor: ColorWhite.withOpacity(0.15),
+                              child: Icon(
+                                Icons.person,
+                                color: ColorWhite,
+                                size: 40,
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            Text(
+                              _nomeUsuario != null
+                                  ? 'Bem-vindo(a), $_nomeUsuario'
+                                  : 'Bem-vindo(a)',
+                              textAlign: TextAlign.center,
+                              style: GoogleFonts.poppins(
+                                color: ColorWhite,
+                                fontSize: 22,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -189,7 +244,7 @@ class _HomePageState extends State<HomePage>
                         // Card de Saldo Total
                         Expanded(
                           child: GlassCard(
-                            padding: const EdgeInsets.all(14),
+                            padding: const EdgeInsets.all(16),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -198,21 +253,20 @@ class _HomePageState extends State<HomePage>
                                       MainAxisAlignment.spaceBetween,
                                   children: [
                                     Text(
-                                      'Saldo Completo',
+                                      'Saldo total',
                                       style: GoogleFonts.poppins(
-                                        color: ColorWhite.withOpacity(0.9),
-                                        fontSize: 17,
+                                        color: ColorWhite.withOpacity(0.6),
+                                        fontSize: 16,
                                         fontWeight: FontWeight.w500,
-                                      
                                       ),
                                     ),
                                     const SizedBox(
-                                      width: 38,
-                                      height: 38,
-                                      child: _AutoPlayRiveIcon(
+                                      width: 40,
+                                      height: 39,
+                                      child: AutoPlayRiveIcon(
                                         riveIcon: RiveIcon.graph,
-                                        width: 38,
-                                        height: 38,
+                                        width: 40,
+                                        height: 39,
                                         color: Colors.black,
                                         strokeWidth: 3,
                                       ),
@@ -236,7 +290,7 @@ class _HomePageState extends State<HomePage>
                         // Card de Gastos de Hoje
                         Expanded(
                           child: GlassCard(
-                            padding: const EdgeInsets.all(14),
+                            padding: const EdgeInsets.all(16),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -247,18 +301,18 @@ class _HomePageState extends State<HomePage>
                                     Text(
                                       'Gastos de Hoje',
                                       style: GoogleFonts.poppins(
-                                        color: ColorWhite.withOpacity(0.9),
-                                        fontSize: 17,
+                                        color: ColorWhite.withOpacity(0.6),
+                                        fontSize: 16,
                                         fontWeight: FontWeight.w500,
                                       ),
                                     ),
                                     const SizedBox(
-                                      width: 38,
-                                      height: 38,
-                                      child: _AutoPlayRiveIcon(
-                                        riveIcon: RiveIcon.cart,
-                                        width: 38,
-                                        height: 38,
+                                      width: 40,
+                                      height: 40,
+                                      child: AutoPlayRiveIcon(
+                                        riveIcon: RiveIcon.card,
+                                        width: 40,
+                                        height: 40,
                                         color: Colors.black,
                                         strokeWidth: 3,
                                       ),
@@ -368,14 +422,8 @@ class _HomePageState extends State<HomePage>
                                     decoration: BoxDecoration(
                                       color: ColorWhite.withOpacity(0.1),
                                       borderRadius: BorderRadius.circular(12),
-                                    ),                                   
-                                      child: _AutoPlayRiveIcon(
-                                        riveIcon: RiveIcon.card,
-                                        width: 45,
-                                        height: 45,
-                                        color: Colors.black,
-                                        strokeWidth: 3,
-                                      ),
+                                    ),
+                                    child: _logoDoBanco(conta['itemId']?.toString()),
                                   ),
                                   const SizedBox(width: 16),
                                   Expanded(
@@ -461,73 +509,6 @@ class _HomePageState extends State<HomePage>
                 ),
               ),
       ),
-    );
-  }
-}
-
-/// Ícone Rive que liga o parâmetro "active" assim que o arquivo .riv carrega
-/// e desliga de novo depois de [playDuration] — reproduzindo exatamente o
-/// mesmo comportamento que o pacote usa no toque (rive_icon_widget.dart /
-/// rive_animated_icon.dart), só que disparado sozinho, sem precisar de toque.
-class _AutoPlayRiveIcon extends StatefulWidget {
-  const _AutoPlayRiveIcon({
-    required this.riveIcon,
-    this.width = 24,
-    this.height = 24,
-    this.color = Colors.black,
-    this.strokeWidth = 3,
-    this.playDuration = const Duration(seconds: 1),
-  });
-
-  final RiveIcon riveIcon;
-  final double width;
-  final double height;
-  final Color color;
-  final double strokeWidth;
-  final Duration playDuration;
-
-  @override
-  State<_AutoPlayRiveIcon> createState() => _AutoPlayRiveIconState();
-}
-
-class _AutoPlayRiveIconState extends State<_AutoPlayRiveIcon> {
-  late final RiveAsset _icon;
-
-  @override
-  void initState() {
-    super.initState();
-    _icon = widget.riveIcon.getRiveAsset();
-    _waitLoadThenSchedule();
-  }
-
-  /// [viewModelInstance] só existe depois que o RiveIconWidget termina de
-  /// carregar o .riv de verdade (pode levar mais de 1s num emulador, ainda
-  /// mais na primeira vez). Por isso esperamos ele aparecer antes de contar
-  /// o tempo de exibição — em vez de confiar num delay fixo que pode disparar
-  /// cedo demais.
-  Future<void> _waitLoadThenSchedule() async {
-    while (mounted && _icon.viewModelInstance == null) {
-      await Future.delayed(const Duration(milliseconds: 50));
-    }
-    if (!mounted) return;
-    await Future.delayed(widget.playDuration);
-    if (mounted) {
-      _icon.viewModelInstance?.boolean('active')?.value = false;
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return RiveIconWidget(
-      widget: RiveAnimatedIcon(
-        riveIcon: widget.riveIcon,
-        width: widget.width,
-        height: widget.height,
-        color: widget.color,
-        strokeWidth: widget.strokeWidth,
-        loopAnimation: true, // liga o "active" assim que o .riv carrega
-      ),
-      icon: _icon,
     );
   }
 }

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../Constants/Colors.dart';
-import '../Constants/TextStyles.dart';
 
 class ExpenseScreen extends StatelessWidget {
   const ExpenseScreen({super.key});

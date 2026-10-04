@@ -74,17 +74,17 @@ class _CreateaccountscreenScreen extends State<CreateaccountscreenScreen> {
     bool temLetra = RegExp(r'[a-zA-Z]').hasMatch(senha);
     bool temEspecial = RegExp(r'[!@#\$%^&*(),.?":{}|<>]').hasMatch(senha);
 
-    if (usuarioController.text.trim().length < 1) {
+    if (usuarioController.text.trim().isEmpty) {
       mostrarErro('Digite um nome de usuário.');
       return;
     }
 
-    if (nomeController.text.trim().length < 1) {
+    if (nomeController.text.trim().isEmpty) {
       mostrarErro('Digite seu nome completo.');
       return;
     }
 
-    if (emailController.text.trim().length < 1) {
+    if (emailController.text.trim().isEmpty) {
       mostrarErro('Digite um e-mail.');
       return;
     }
