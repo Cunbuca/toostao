@@ -44,7 +44,7 @@ class Toostao_model extends CI_Model
         $this->db->limit(1);
         $query = $this->db->get($table);
         $record = $query->row();
-
+        var_dump($record);
         if (!$record) {
             return [
                 'success' => false,
