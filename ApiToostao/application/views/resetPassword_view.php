@@ -1,12 +1,12 @@
 </html>
 
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="en">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Redefinir Senha</title>
+    <title>Reset password</title>
     <style>
         * {
             margin: 0;
@@ -187,32 +187,32 @@
             </svg>
         </div>
 
-        <h1>Redefinir senha</h1>
-        <p class="subtitle">Crie uma nova senha segura para acessar sua conta.</p>
+        <h1>Reset password</h1>
+        <p class="subtitle">Create a new secure password for your account.</p>
 
-        <form id="form-redefinir">
+        <form id="password-reset-form">
             <input type="hidden" id="token" value="<?= htmlspecialchars($token) ?>">
-            <input type="hidden" id="userId" value="<?= htmlspecialchars($userId) ?>">
+            <input type="hidden" id="user_id" value="<?= htmlspecialchars($user_id) ?>">
 
             <div class="field">
-                <label for="nova_senha">Nova senha</label>
-                <input type="password" id="nova_senha" placeholder="Digite a nova senha" required minlength="8">
+                <label for="new-password">New password</label>
+                <input type="password" id="new-password" placeholder="Enter a new password" required minlength="8">
             </div>
 
             <div class="field">
-                <label for="confirmar_senha">Confirmar nova senha</label>
-                <input type="password" id="confirmar_senha" placeholder="Repita a nova senha" required minlength="8">
-                <small id="mismatch-hint" class="mismatch" style="display:none;">As senhas não coincidem.</small>
+                <label for="password-confirmation">Confirm new password</label>
+                <input type="password" id="password-confirmation" placeholder="Re-enter the new password" required minlength="8">
+                <small id="mismatch-hint" class="mismatch" style="display:none;">Passwords do not match.</small>
             </div>
 
-            <button type="submit" id="btn-submit">Redefinir senha</button>
+            <button type="submit" id="btn-submit">Reset password</button>
         </form>
 
         <div class="message" id="message"></div>
     </div>
 
     <script>
-        const form = document.getElementById('form-redefinir');
+        const form = document.getElementById('password-reset-form');
         const btn = document.getElementById('btn-submit');
         const messageBox = document.getElementById('message');
         const mismatchHint = document.getElementById('mismatch-hint');
@@ -232,55 +232,55 @@
                     mismatchHint.style.display = 'none';
 
                     const token = document.getElementById('token').value;
-                    const userId = document.getElementById('userId').value;
-                    const senhaObj = document.getElementById('nova_senha');
-                    const senha = document.getElementById('nova_senha').value;
-                    const senha2Obj = document.getElementById('confirmar_senha');
-                    const senha2 = document.getElementById('confirmar_senha').value;
+                    const user_id = document.getElementById('user_id').value;
+                    const passwordInput = document.getElementById('new-password');
+                    const password = passwordInput.value;
+                    const passwordConfirmationInput = document.getElementById('password-confirmation');
+                    const confirmedPassword = passwordConfirmationInput.value;
 
-                    if (senha !== senha2) {
+                    if (password !== confirmedPassword) {
                         mismatchHint.style.display = 'block';
                         return;
                     }
 
                     btn.disabled = true;
-                    btn.innerHTML = '<span class="spinner"></span>Redefinindo...';
+                    btn.innerHTML = '<span class="spinner"></span>Resetting...';
 
                     try {
-                        const res = await fetch('<?= base_url('Controller/ResetPassword') ?>', {
+                        const res = await fetch('<?= base_url('Controller/resetPassword') ?>', {
                             method: 'POST',
                             headers: {
                                 'Content-Type': 'application/json'
                             },
                             body: JSON.stringify({
                                 token: token,
-                                Senha: senha,
-                                Senha2: senha2,
-                                userId: userId
+                                password: password,
+                                password_confirmation: confirmedPassword,
+                                user_id: user_id
                             })
                         });
 
                         const data = await res.json();
 
-                            if (data.status === true) {
-                                showMessage(data.mensagem || 'Senha redefinida com sucesso! Você já pode fazer login.', 'success');
+                            if (res.ok) {
+                                showMessage(data.message || 'Password reset successfully. You can now log in.', 'success');
                                 form.reset();
                                 btn.innerHTML = '';
                                 btn.hidden = true;
-                                senha2Obj.value = "•".repeat(senha.length);
-                                senhaObj.value = "•".repeat(senha.length);
-                                senha2Obj.disabled = true;
-                                senhaObj.disabled = true;
+                                passwordConfirmationInput.value = "•".repeat(password.length);
+                                passwordInput.value = "•".repeat(password.length);
+                                passwordConfirmationInput.disabled = true;
+                                passwordInput.disabled = true;
                             } else {
-                                showMessage(data.mensagem || 'Não foi possível redefinir sua senha. Tente novamente.', 'error');
+                                showMessage(data.message || 'Could not reset your password. Please try again.', 'error');
                                 btn.disabled = false;
-                                btn.innerHTML = 'Redefinir senha';
+                                btn.innerHTML = 'Reset password';
                             }
                         }
                         catch (err) {
-                            showMessage('Erro de conexão com o servidor. Tente novamente.', 'error');
+                            showMessage('Connection error. Please try again.', 'error');
                             btn.disabled = false;
-                            btn.innerHTML = 'Redefinir senha';
+                            btn.innerHTML = 'Reset password';
                         }
                     });
     </script>

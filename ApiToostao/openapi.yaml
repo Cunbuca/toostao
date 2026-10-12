@@ -1,370 +1,370 @@
 openapi: 3.0.0
 info:
   title: ToostaoAapi
-  description: 'API Agnóstica desenvolvida em CodeIgniter 3 para o ecossistema do Toostão. Centraliza os fluxos de autenticação, segurança e integração de dados corporativos utilizando tokens JWT para persistência de estado.'
+  description: 'API developed in CodeIgniter 3 for the Toostão ecosystem. It centralizes authentication, security, and corporate data integration workflows, utilizing JWT tokens for state persistence.'
   contact:
-    name: 'Suporte Técnico Toostão'
+    name: 'Toostão Technical Support'
     email: sandh.toostao@gmail.com
   version: 1.0-Jormungandr
 servers:
   -
     url: 'https://toostao-jormungandr.up.railway.app/'
-    description: 'Servidor de Produção (Railway)'
+    description: 'Production Server (Railway)'
   -
     url: 'http://localhost/toostao/ApiToostao/'
-    description: 'Ambiente de Desenvolvimento Local'
+    description: 'Local Development Environment'
 paths:
-  /Controller/cadastro:
+  /Controller/register:
     post:
       tags:
-        - Autenticação
-      summary: 'Realiza o cadastro de um novo usuário'
-      operationId: a3925b87eb8372f1b788b792ce3bef30
+        - Authentication
+      summary: 'Registers a new user'
+      operationId: 73e06c4e10c79ce8f18c0f137ea27fa1
       requestBody:
-        description: 'Dados necessários para a criação da conta'
+        description: 'Information required to create the account'
         required: true
         content:
           application/json:
             schema:
               required:
-                - nome
-                - usuario
-                - Email
-                - senha
+                - name
+                - username
+                - email
+                - password
               properties:
-                nome:
+                name:
                   type: string
-                  example: 'João Silva'
+                  example: 'John Smith'
                   maxLength: 100
                   minLength: 2
-                usuario:
+                username:
                   type: string
-                  example: joaosilva
+                  example: johnsmith
                   maxLength: 20
                   minLength: 2
-                Email:
+                email:
                   type: string
                   format: email
-                  example: joao@email.com
+                  example: john@example.com
                   maxLength: 100
                   minLength: 2
-                senha:
-                  description: 'A senha deve conter pelo menos uma letra, um número e um caractere especial.'
+                password:
+                  description: 'The password must contain at least one letter, one number, and one special character.'
                   type: string
                   format: password
-                  example: Senha@Forte2026
+                  example: StrongPassword@2026
                   maxLength: 100
                   minLength: 12
               type: object
       responses:
         '200':
-          description: 'Cadastro realizado com sucesso'
+          description: 'Registration completed successfully'
           content:
             application/json:
               schema:
                 properties:
-                  mensagem: { type: string, example: 'Cadastro realizado, verifique sua caixa de entrada ou ate o spam para confirmar o email' }
+                  message: { type: string, example: 'Registration completed. Check your inbox or spam folder to verify your email.' }
                 type: object
         '500':
-          description: 'Erro interno do servidor ao salvar registro'
+          description: 'Internal server error while saving the record'
           content:
             application/json:
               schema:
                 properties:
-                  mensagem: { type: string, example: 'Erro ao criar usuário' }
+                  message: { type: string, example: 'Error creating user' }
                 type: object
         '409':
-          description: 'Conflito (Dados já existentes no banco)'
+          description: 'Conflict (data already exists in the database)'
           content:
             application/json:
               schema:
                 properties:
-                  mensagem: { type: string }
+                  message: { type: string }
                 type: object
               examples:
-                emailCadastrado:
-                  summary: 'E-mail em uso'
-                  value: { mensagem: 'Email ja cadastrado' }
-                usuarioCadastrado:
-                  summary: 'Nome de usuário em uso'
-                  value: { mensagem: 'Usuário ja cadastrado' }
+                emailAlreadyRegistered:
+                  summary: 'Email is already in use'
+                  value: { message: 'Email is already registered' }
+                usernameAlreadyRegistered:
+                  summary: 'Username is already in use'
+                  value: { message: 'Username is already registered' }
         '422':
-          description: 'Falha de validação dos dados enviados'
+          description: 'Request data validation failed'
           content:
             application/json:
               schema:
                 properties:
-                  mensagem: { type: string }
+                  message: { type: string }
                 type: object
               examples:
-                tamanhoInvalido:
-                  summary: 'Dados muito curtos'
-                  value: { mensagem: 'Nome, nome de usuário ou email inválidos' }
-                senhaFraca:
-                  summary: 'Senha fora do padrão de segurança'
-                  value: { mensagem: 'Senha fraca ou inválida' }
+                invalidLength:
+                  summary: 'Input is too short'
+                  value: { message: 'Name, username, or email is invalid' }
+                weakPassword:
+                  summary: 'Password does not meet security requirements'
+                  value: { message: 'Password is weak or invalid' }
         '400':
-          description: 'Requisição inválida (Campos obrigatórios vazios ou ausentes)'
+          description: 'Invalid request (required fields are empty or missing)'
           content:
             application/json:
               schema:
                 properties:
-                  mensagem: { type: string, example: 'preencha todos os campos' }
+                  message: { type: string, example: 'Please fill in all fields' }
                 type: object
   /Controller/login:
     post:
       tags:
-        - Autenticação
-      summary: 'Autentica o usuário na aplicação'
-      description: "Permite o acesso à plataforma de duas maneiras independentes: \r\n\t\t\t\t1) Fornecendo Email e Senha no corpo da requisição (dispensa o uso de Token). \r\n\t\t\t\t2) Enviando apenas o token JWT no cabeçalho 'Authorization: Bearer <token>' (dispensa o envio de dados no corpo). Ambas retornam um 'NewToken' válido por 2 dias."
+        - Authentication
+      summary: 'Authenticates the user'
+      description: 'Access the platform either by providing an email address and password in the request body, or by sending a JWT in the Authorization header. Both methods return a new token valid for 2 days.'
       operationId: 097794240acd53ccb77842829a2e8bac
       requestBody:
-        description: 'Obrigatório apenas caso não esteja enviando o token no cabeçalho Authorization.'
+        description: 'Required only when no token is sent in the Authorization header.'
         required: false
         content:
           application/json:
             schema:
               required:
-                - Email
-                - Senha
+                - email
+                - password
               properties:
-                Email:
+                email:
                   type: string
                   format: email
                   example: useremail@gmail.com
-                Senha:
+                password:
                   type: string
                   format: password
                   example: 'ss1ff23456ss#'
               type: object
       responses:
         '200':
-          description: 'Login realizado com sucesso em qualquer uma das duas formas de autenticação'
+          description: 'Login succeeded using either authentication method'
           content:
             application/json:
               schema:
                 properties:
-                  mensagem: { type: string, example: 'Login realizado' }
-                  NewToken: { type: string, example: eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJ0b29zdGF... }
-                  userID: { type: integer, example: '67' }
+                  message: { type: string, example: 'Login successful' }
+                  new_token: { type: string, example: eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJ0b29zdGF... }
+                  user_id: { type: integer, example: '67' }
                 type: object
         '400':
-          description: 'Requisição inválida (Campos obrigatórios ausentes quando o token não é fornecido)'
+          description: 'Invalid request (required fields are missing when no token is provided)'
           content:
             application/json:
               schema:
                 properties:
-                  mensagem: { type: string }
+                  message: { type: string }
                 type: object
               examples:
-                usuarioNaoEncontrado:
-                  summary: 'Usuário não localizado no banco'
-                  value: { mensagem: 'usuario não encontrado' }
-                'preencha os campos email e senha':
-                  summary: 'o usuario não preencheu os campos email ou senha'
-                  value: { mensagem: 'preencha os campos email e senha' }
+                userNotFound:
+                  summary: 'User was not found in the database'
+                  value: { message: 'User not found' }
+                missingCredentials:
+                  summary: 'Email and password were not provided'
+                  value: { message: 'Please enter your email and password' }
         '401':
-          description: 'Falha de Autenticação (Credenciais incorretas ou token inválido/expirado)'
+          description: 'Authentication failed (credentials are incorrect or the token is invalid or expired)'
           content:
             application/json:
               schema:
                 properties:
-                  mensagem: { type: string }
+                  message: { type: string }
                 type: object
               examples:
-                credenciaisIncorretas:
-                  summary: 'E-mail ou senha inválidos'
-                  value: { mensagem: 'Senha ou email invalidos' }
-                contaNaoVerificada:
-                  summary: 'E-mail ainda não validado'
-                  value: { mensagem: 'email ainda nao verificado' }
-                tokenExpirado:
-                  summary: 'Token JWT enviado está expirado'
-                  value: { mensagem: 'Token expirado' }
+                invalidCredentials:
+                  summary: 'Email or password is invalid'
+                  value: { message: 'Invalid email or password' }
+                accountNotVerified:
+                  summary: 'Email has not been verified'
+                  value: { message: 'Email address has not been verified' }
+                tokenExpired:
+                  summary: 'The provided JWT has expired'
+                  value: { message: 'Token has expired' }
       security:
         - {  }
         -
           bearerAuth: []
-  /Controller/esqueciSenha:
+  /Controller/requestPasswordReset:
     post:
       tags:
-        - Autenticação
-      summary: 'Solicita a redefinição de senha do usuário'
-      description: 'Inicia o fluxo de recuperação de conta. Recebe o e-mail do usuário, gera um token seguro com validade de 1 hora e dispara um e-mail contendo o link direto para a página de redefinição de senha.'
-      operationId: 6db307b7a79510d9dbc81cf4b5538ad6
+        - Authentication
+      summary: 'Requests a password reset'
+      description: 'Starts the account recovery process. Receives the user email, generates a secure token valid for one hour, and sends an email with a direct link to the password reset page.'
+      operationId: 0bec5eb96782ca4c4090b46ca9393906
       requestBody:
-        description: 'E-mail cadastrado na conta que deseja recuperar.'
+        description: 'Email address registered to the account to recover.'
         required: true
         content:
           application/json:
             schema:
               required:
-                - Email
+                - email
               properties:
-                Email:
+                email:
                   type: string
                   format: email
                   example: viniciusalfinito67@gmail.com
               type: object
       responses:
         '200':
-          description: 'E-mail de recuperação enviado com sucesso'
+          description: 'Password reset email sent successfully'
           content:
             application/json:
               schema:
                 properties:
-                  mensagem: { type: string, example: 'verifique sua caixa de entrada ou ate o spam' }
+                  message: { type: string, example: 'Check your inbox or spam folder.' }
                 type: object
         '400':
-          description: 'Requisição inválida (Corpo vazio ou campo de e-mail ausente)'
+          description: 'Invalid request (empty body or missing email field)'
           content:
             application/json:
               schema:
                 properties:
-                  mensagem: { type: string, example: '' }
+                  message: { type: string, example: '' }
                 type: object
               examples:
-                usuarioNaoEncontrado:
-                  summary: 'Usuário não localizado no banco'
-                  value: { mensagem: 'usuario não encontrado' }
-                'preencha os campos corretamente':
-                  summary: 'os campos de entrada não foram preenchidos corretamenta'
-                  value: { mensagem: 'preencha os campos corretamente' }
+                userNotFound:
+                  summary: 'User was not found in the database'
+                  value: { message: 'User not found' }
+                missingFields:
+                  summary: 'Required fields were not provided'
+                  value: { message: 'Please fill in all fields' }
         '401':
-          description: 'Não autorizado (E-mail da conta ainda não foi verificado)'
+          description: 'Unauthorized (the account email has not been verified)'
           content:
             application/json:
               schema:
                 properties:
-                  mensagem: { type: string, example: 'email ainda nao verificado' }
+                  message: { type: string, example: 'Email address has not been verified' }
                 type: object
         '502':
-          description: 'Falha na comunicação com o provedor de e-mail externo'
+          description: 'Communication with the external email provider failed'
           content:
             application/json:
               schema:
                 properties:
-                  mensagem: { type: string }
+                  message: { type: string }
                 type: object
               examples:
-                envioFalhou:
-                  summary: 'Erro no envio da mensagem'
-                  value: { mensagem: 'Message could not be sent.' }
-                provedorEmail:
-                  summary: 'Falha no servidor SMTP/Resend'
-                  value: { mensagem: 'erro do servidor de email' }
-  /Controller/ResetPassword:
+                emailSendFailed:
+                  summary: 'Email delivery failed'
+                  value: { message: 'Message could not be sent.' }
+                emailProviderError:
+                  summary: 'SMTP/Resend server failure'
+                  value: { message: 'Email server error' }
+  /Controller/resetPassword:
     post:
       tags:
-        - Autenticação
-      summary: 'Efetiva a redefinição de senha do usuário'
-      description: 'Recebe o token de autorização, o ID do usuário e a nova senha informada na interface web. Valida se os requisitos mínimos de segurança foram atendidos, se o token expirou e se a nova senha difere da anterior antes de atualizar o banco de dados.'
-      operationId: d180fdc60df3a07d7e5549a89127d24f
+        - Authentication
+      summary: 'Resets the user password'
+      description: 'Receives the authorization token, user ID, and new password from the web interface. Validates password requirements, token expiration, and that the new password differs from the previous password before updating the database.'
+      operationId: f5efa93c471601dc6ef7555e844f7218
       requestBody:
-        description: 'Dados necessários para realizar a troca de senha.'
+        description: 'Information required to reset the password.'
         required: true
         content:
           application/json:
             schema:
               required:
                 - token
-                - Senha
-                - Senha2
-                - userId
+                - password
+                - password_confirmation
+                - user_id
               properties:
                 token:
-                  description: 'Token de segurança recebido via e-mail'
+                  description: 'Security token received by email'
                   type: string
-                  example: MeuToken
-                Senha:
-                  description: 'Nova senha obedecendo aos critérios de segurança'
-                  type: string
-                  format: password
-                  example: MinhaNovaSenha@123
-                  maxLength: 100
-                  minLength: 12
-                Senha2:
-                  description: 'Confirmação idêntica da nova senha'
+                  example: ExampleToken
+                password:
+                  description: 'New password that meets the security requirements'
                   type: string
                   format: password
-                  example: MinhaNovaSenha@123
+                  example: MyNewPassword@123
                   maxLength: 100
                   minLength: 12
-                userId:
-                  description: 'Identificador numérico do usuário'
+                password_confirmation:
+                  description: 'Confirmation of the new password'
                   type: string
+                  format: password
+                  example: MyNewPassword@123
+                  maxLength: 100
+                  minLength: 12
+                user_id:
+                  description: 'Numeric user identifier'
+                  type: integer
                   example: '21'
               type: object
       responses:
         '200':
-          description: 'Senha redefinida com sucesso'
+          description: 'Password reset successfully'
           content:
             application/json:
               schema:
                 properties:
-                  mensagem: { type: string, example: 'senha trocada' }
+                  message: { type: string, example: 'Password changed successfully' }
                 type: object
         '400':
-          description: 'Requisição inválida por falha nas regras de negócio ou de consistência'
+          description: 'Invalid request due to business rule or consistency validation failure'
           content:
             application/json:
               schema:
                 properties:
-                  mensagem: { type: string }
+                  message: { type: string }
                 type: object
               examples:
-                senhasDiferentes:
-                  summary: 'Confirmação de senhas falhou'
-                  value: { mensagem: 'as senhas não batem' }
-                senhaIgualAnterior:
-                  summary: 'Reutilização de senha antiga'
-                  value: { mensagem: 'senha igual a anterior' }
-                'preencha todos os campos':
-                  summary: 'o usuario não preencheu todos os campos corretamente'
-                  value: { mensagem: 'senha igual a anterior' }
-                usuarioNaoEncontrado:
-                  summary: 'Usuário não localizado no banco'
-                  value: { mensagem: 'usuario não encontrado' }
+                passwordsDoNotMatch:
+                  summary: 'Password confirmation failed'
+                  value: { message: 'Passwords do not match' }
+                passwordMatchesCurrent:
+                  summary: 'The current password cannot be reused'
+                  value: { message: 'The new password must differ from the current password' }
+                missingFields:
+                  summary: 'Required fields were not provided'
+                  value: { message: 'Please fill in all fields' }
+                userNotFound:
+                  summary: 'User was not found in the database'
+                  value: { message: 'User not found' }
         '401':
-          description: 'Não autorizado (Token de redefinição inválido, expirado ou conta não verificada)'
+          description: 'Unauthorized (password reset token is invalid, expired, or the account is unverified)'
           content:
             application/json:
               schema:
                 properties:
-                  mensagem: { type: string }
+                  message: { type: string }
                 type: object
               examples:
-                tempoExpirado:
-                  summary: 'Token de redefinição expirou'
-                  value: { mensagem: 'Tempo expirado' }
-                contaNaoVerificada:
-                  summary: 'E-mail da conta ainda não validado'
-                  value: { mensagem: 'email ainda nao verificado' }
+                tokenExpired:
+                  summary: 'Password reset token expired'
+                  value: { message: 'Token has expired' }
+                accountNotVerified:
+                  summary: 'Account email has not been verified'
+                  value: { message: 'Email address has not been verified' }
         '422':
-          description: 'Entidade processável (Senha enviada não atende aos requisitos mínimos de segurança)'
+          description: 'Password does not meet the minimum security requirements'
           content:
             application/json:
               schema:
                 properties:
-                  mensagem: { type: string, example: 'senha fraca' }
+                  message: { type: string, example: 'Password is weak or invalid' }
                 type: object
         '500':
-          description: 'Erro interno no banco de dados ao tentar persistir a nova senha'
+          description: 'Internal database error while saving the new password'
           content:
             application/json:
               schema:
                 properties:
-                  mensagem: { type: string, example: 'erro ao trocar a senha' }
+                  message: { type: string, example: 'Error updating password' }
                 type: object
-  /Controller/ValidarEmail:
+  /Controller/verifyEmail:
     post:
       tags:
-        - Autenticação
-      summary: 'Ativa a conta do usuário através da validação de e-mail'
-      description: "Recebe o token de ativação enviado originalmente para o e-mail do usuário no momento do cadastro. Se o token foi localizado e válido, altera o status da conta para ativo ('1') no banco de dados e envia um e-mail de confirmação."
-      operationId: 1c7fe3f341bff530af1174f1963c839e
+        - Authentication
+      summary: 'Activates the user account by verifying the email address'
+      description: "Receives the activation token originally sent to the user's email address during registration. If the token is valid, activates the account in the database and sends a confirmation email."
+      operationId: 61b6c003bfec1397e2ee196a356704ac
       requestBody:
-        description: 'Token seguro de ativação da conta.'
+        description: 'Secure account activation token.'
         required: true
         content:
           application/json:
@@ -373,91 +373,91 @@ paths:
                 - token
               properties:
                 token:
-                  description: 'Hash SHA-256 gerado automaticamente durante o cadastro do usuário.'
+                  description: 'SHA-256 hash generated during user registration.'
                   type: string
                   example: b3faa340d2fa8fd8481e22d6f76bdd52430406d5a3f72f7897a105a5d38bd751
               type: object
       responses:
         '200':
-          description: 'Conta de usuário ativada e verified com sucesso'
+          description: 'User account activated and verified successfully'
           content:
             application/json:
               schema:
                 properties:
-                  mensagem: { type: string, example: 'conta verificada' }
+                  message: { type: string, example: 'Account verified' }
                 type: object
         '400':
-          description: 'Requisição inválida (A conta já foi validada anteriormente)'
+          description: 'Invalid request (the account was already verified)'
           content:
             application/json:
               schema:
                 properties:
-                  mensagem: { type: string }
+                  message: { type: string }
                 type: object
               examples:
-                'preencha todos os campos':
-                  summary: 'o usuario não preencheu todos os campos corretamente'
-                  value: { mensagem: 'senha igual a anterior' }
-                usuarioNaoEncontrado:
-                  summary: 'Usuário não localizado no banco'
-                  value: { mensagem: 'usuario não encontrado' }
+                missingFields:
+                  summary: 'Required fields were not provided'
+                  value: { message: 'Please fill in all fields' }
+                userNotFound:
+                  summary: 'User was not found in the database'
+                  value: { message: 'User not found' }
         '401':
-          description: 'Falha de autorização (O token fornecido é inválido, foi malformado ou não existe no banco)'
+          description: 'Authorization failed (the supplied token is invalid, malformed, or not present in the database)'
           content:
             application/json:
               schema:
                 properties:
-                  mensagem: { type: string, example: 'codigo invalido' }
+                  message: { type: string, example: 'Invalid token' }
                 type: object
-  /Controller/viewValidarEmail:
+  /Controller/viewVerifyEmail:
     get:
       tags:
         - 'Interface (Views)'
-      summary: 'Renderiza a página visual de validação de e-mail'
-      description: 'OA acessado quando o usuário clica no link de ativação enviado para o e-mail dele. Captura o token via parâmetro de URL e exibe a tela onde ele poderá confirmar a ativação da conta.'
-      operationId: 3514f1abc8621c197f8d6a753edcc68f
+      summary: 'Renders the email verification page'
+      description: 'Opened when the user clicks the activation link sent by email. Reads the token from the URL and displays the page used to verify the account.'
+      operationId: 5776e53d676809e9b2a68b6686e08d02
       parameters:
         -
           name: token
           in: query
-          description: 'Token de validação enviado originalmente por e-mail.'
+          description: 'Verification token originally sent by email.'
           required: true
           schema:
             type: string
             example: b3faa340d2fa8fd8481e22d6f...
       responses:
         '200':
-          description: 'Página HTML carregada com sucesso.'
+          description: 'HTML page loaded successfully.'
   /Controller/viewResetPassword:
     get:
       tags:
         - 'Interface (Views)'
-      summary: 'Renderiza a página visual de redefinição de senha'
-      description: 'OA acessado pelo link de recuperação enviado ao e-mail. O método busca o ID do usuário associado ao token no banco de dados. Caso o token seja válido, renderiza o formulário de alteração de senha; caso contrário, exibe uma interface de erro.'
+      summary: 'Renders the password reset page'
+      description: 'Opened from the password reset link sent by email. Finds the user ID associated with the token and renders the password reset form if the token is valid; otherwise, displays an error page.'
       operationId: 4105e8f24fdf1f82d18bd0f87a33e24c
       parameters:
         -
           name: token
           in: query
-          description: 'Token de recuperação de senha gerado temporariamente.'
+          description: 'Temporary password reset token.'
           required: true
           schema:
             type: string
-            example: MeuToken
+            example: ExampleToken
       responses:
         '200':
-          description: 'Página HTML do formulário de nova senha ou página de erro carregada com sucesso.'
+          description: 'HTML page for the password reset form or error page loaded successfully.'
 components:
   securitySchemes:
     bearerAuth:
       type: http
-      description: 'Insira o token JWT retornado no login para acessar rotas protegidas'
+      description: 'Enter the JWT token returned upon login to access protected routes.'
       bearerFormat: JWT
       scheme: bearer
 tags:
   -
-    name: Autenticação
-    description: 'OAs para controle de acesso, cadastro e recuperação de conta'
+    name: Authentication
+    description: 'API operations for access control, registration, and account recovery'
   -
     name: 'Interface (Views)'
-    description: 'Rotas responsáveis por renderizar as páginas web no CodeIgniter'
+    description: 'Routes responsible for rendering web pages in CodeIgniter'

@@ -1,5 +1,5 @@
 <?php
- /*//codigo original do CI
+ /* Original CodeIgniter template
 defined('BASEPATH') OR exit('No direct script access allowed');
 ?>
 
@@ -36,7 +36,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 if (ENVIRONMENT === 'testing' || !is_cli()) {
     header('Content-Type: application/json; charset=utf-8');
-    http_response_code(500); // Define o status HTTP de erro no servidor
+    http_response_code(500); // Set the HTTP error status.
 
     echo json_encode([
         'status'    => false,
@@ -54,7 +54,7 @@ if (ENVIRONMENT === 'testing' || !is_cli()) {
         }, $exception->getTrace())
     ], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
     
-    exit(1); // Finaliza a execução imediatamente pois Exceptions travam o PHP
+    exit(1); // Stop execution because an uncaught exception has occurred.
 } else {
     echo "Uncaught Exception: " . $exception->getMessage() . " in " . $exception->getFile() . " on line " . $exception->getLine() . "\n";
 }

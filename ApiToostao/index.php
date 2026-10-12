@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/vendor/autoload.php';
-//remover quando fizer o deploy
-/*
+// Remove this block before deployment.
+
 $env = parse_ini_file(__DIR__ . '/.env');
 
 if ($env) {
@@ -10,8 +10,8 @@ if ($env) {
 		$_ENV[$key] = $value;
 	}
 }
-*/
-//fim do que remover quando fizer o deploy
+
+// End of the temporary local environment setup.
 /**
  * CodeIgniter
  *
@@ -67,6 +67,7 @@ if ($env) {
  * NOTE: If you change these, also change the error_reporting() code below
  */
 define('ENVIRONMENT', isset($_SERVER['CI_ENV']) ? $_SERVER['CI_ENV'] : 'development');
+//define('ENVIRONMENT', 'production');
 
 /*
  *---------------------------------------------------------------

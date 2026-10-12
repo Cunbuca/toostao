@@ -21,32 +21,32 @@ $db   = "railway";
 $mysqli = new mysqli($host, $user, $pass, $db, $port);
 
 if ($mysqli->connect_error) {
-    die("Erro na conexão: " . $mysqli->connect_error);
+    die("Connection error: " . $mysqli->connect_error);
 }
 
-echo "rodar toostao.sql (1)\n";
-echo "deletar tudo (2)\n";
+echo "run toostao.sql (1)\n";
+echo "delete all data (2)\n";
         
 $res = trim(fgets(STDIN));
-$palavra = "Railway";
+$confirmationWord = 'Railway';
 
-if ($res == "2"){
-    echo "Digite: \"" . $palavra . "\" para deletar todo o Banco de Dados: ";
-    $res2 = trim(fgets(STDIN));
-    if ($res2 == $palavra){
+if ($res === '2') {
+    echo 'Enter "' . $confirmationWord . '" to delete the entire database: ';
+    $confirmation = trim(fgets(STDIN));
+    if ($confirmation === $confirmationWord) {
     $sql = "SET FOREIGN_KEY_CHECKS = 0; 
-    DROP TABLE IF EXISTS changepassword, deleteaccount, conexoes_pluggy, users; 
+    DROP TABLE IF EXISTS password_reset_tokens, account_deletion_tokens, pluggy_connections, users; 
     SET FOREIGN_KEY_CHECKS = 1;";
 
-    echo "Deletando todo o banco!!";
-    }else{
-        echo "digitou errado execute o arquivo de novo para tentar novamente";
+    echo "Deleting the entire database!";
+    } else {
+        echo "Invalid input. Run the script again to retry.";
         exit;
     }
-}else if($res == "1"){
+} else if ($res === '1') {
     $sql = file_get_contents(__DIR__ . '/toostao.sql');
-}else{
-    echo "digitou errado execute o arquivo de novo para tentar novamente";
+} else {
+    echo "Invalid input. Run the script again to retry.";
     exit;
 }
 
@@ -56,9 +56,9 @@ if ($mysqli->multi_query($sql)) {
             $result->free();
         }
     } while ($mysqli->more_results() && $mysqli->next_result());
-    echo "SQL Executado com sucesso!\n";
+    echo "SQL executed successfully!\n";
 } else {
-    echo "Erro: " . $mysqli->error . "\n";
+    echo "Error: " . $mysqli->error . "\n";
 }
 
 $mysqli->close();

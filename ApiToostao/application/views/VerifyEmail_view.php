@@ -1,12 +1,12 @@
 </html>
 
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="en">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Validar e-mail</title>
+    <title>Verify email</title>
     <style>
         * {
             margin: 0;
@@ -187,22 +187,21 @@
             </svg>
         </div>
 
-        <h1>Validar e-mail</h1>
-        <p class="subtitle">Valide seu E-mail para poder usar a aplicação.</p>
+        <h1>Verify email</h1>
+        <p class="subtitle">Verify your email address to use the application.</p>
 
-        <form id="form-redefinir">
+        <form id="email-verification-form">
             <input type="hidden" id="token" value="<?= htmlspecialchars($token) ?>">
 
-            <button type="submit" id="btn-submit">Validar e-mail</button>
+            <button type="submit" id="btn-submit">Verify email</button>
         </form>
         <div class="message" id="message"></div>
     </div>
 
     <script>
-        const form = document.getElementById('form-redefinir');
+        const form = document.getElementById('email-verification-form');
         const btn = document.getElementById('btn-submit');
         const messageBox = document.getElementById('message');
-        const mismatchHint = document.getElementById('mismatch-hint');
 
         function showMessage(text, type) {
             messageBox.textContent = text;
@@ -219,9 +218,9 @@
             hideMessage();
 
             btn.disabled = true;
-            btn.innerHTML = '<span class="spinner"></span>Validando...';
+            btn.innerHTML = '<span class="spinner"></span>Verifying...';
             try {
-                const res = await fetch('<?= base_url('Controller/ValidarEmail') ?>', {
+                const res = await fetch('<?= base_url('Controller/verifyEmail') ?>', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'
@@ -233,20 +232,20 @@
 
                 const data = await res.json();
 
-                if (data.status == 200) {
-                    showMessage(data.mensagem || 'E-mail validado com sucesso! Você já pode fazer login.', 'success');
+                if (res.ok) {
+                    showMessage(data.message || 'Email verified successfully! You can now log in.', 'success');
                     form.reset();
                     btn.innerHTML = '';
                     btn.hidden = true;
                 } else {
-                    showMessage(data.mensagem || 'Não foi possível Validar seu e-mail. Tente novamente.', 'error');
+                    showMessage(data.message || 'Could not verify your email. Please try again.', 'error');
                     btn.disabled = false;
-                    btn.innerHTML = 'Validar e-mail';
+                    btn.innerHTML = 'Verify email';
                 }
             } catch (err) {
-                showMessage('Erro de conexão com o servidor. Tente novamente.', 'error');
+                showMessage('Connection error. Please try again.', 'error');
                 btn.disabled = false;
-                btn.innerHTML = 'Validar e-mail';
+                btn.innerHTML = 'Verify email';
             }
         });
     </script>

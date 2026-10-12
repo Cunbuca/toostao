@@ -1,10 +1,9 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<!--Para estilizar basicamente voce não deve mecher no codigo PHP (o que esta dentro de <?= "" ?>) -->
-<!--onde recebe e exibe o primeiro titulo-->
+<!--Keep PHP placeholders intact while styling this page. -->
 <title><?= htmlspecialchars($title)?></title>
 <style>
   * {
@@ -127,17 +126,14 @@
       </svg>
     </div>
 
-    <!--onde recebe e exibe o segundo titulo-->
     <h1><?= htmlspecialchars($title2)?></h1>
-    <!--onde recebe e exibe o paragrafo-->
-    <p><?= htmlspecialchars($paragrafo)?></p>
-    <p>Se o problema persistir, entre em contato com o suporte.</p>
+    <p><?= htmlspecialchars($paragraph)?></p>
+    <p>If the problem persists, contact support.</p>
 
-    <!--onde recebe e exibe o codigo de erro-->
     <span class="error-code"><?= htmlspecialchars($errorCode)?></span>
 
     <div class="actions">
-      <button class="btn-primary" onclick="window.location.reload()">Tentar novamente</button>
+      <button class="btn-primary" onclick="window.location.reload()">Try again</button>
 
     </div>
   </div>

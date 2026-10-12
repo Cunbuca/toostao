@@ -16,7 +16,7 @@ class PluggyService
         $this->baseUrl = 'https://api.pluggy.ai';
 
         if (!CLIENT_ID || !CLIENT_SECRET) {
-            throw new Exception('Credenciais da Pluggy não configuradas');
+            throw new Exception('Pluggy credentials are not configured');
         }
 
         $this->accessToken = null;
@@ -24,14 +24,14 @@ class PluggyService
 
     /*
     |--------------------------------------------------------------------------
-    | AUTH (Access Token interno da Pluggy)
+    | Pluggy authentication
     |--------------------------------------------------------------------------
     */
-    public function autenticar()
+    public function authenticate()
     {
-        $this->accessToken = $this->gerarAccessToken();
+        $this->accessToken = $this->generateAccessToken();
     }
-    private function gerarAccessToken()
+    private function generateAccessToken()
     {
         $response = $this->request('POST', '/auth', [
             'clientId' => $this->clientId,
@@ -39,7 +39,7 @@ class PluggyService
         ], false);
 
         if (!isset($response['apiKey'])) {
-            throw new Exception('Falha ao obter API Key da Pluggy');
+            throw new Exception('Failed to retrieve the Pluggy API key');
         }
 
         return $response['apiKey'];
@@ -51,14 +51,14 @@ class PluggyService
     |--------------------------------------------------------------------------
     */
 
-    public function gerarConnectToken($userId)
+    public function generateConnectToken($user_id)
     {
         $response = $this->request('POST', '/connect_token', [
-            'clientUserId' => $userId
+            'clientUserId' => $user_id
         ]);
 
         if (!isset($response['accessToken'])) {
-            throw new Exception('Erro ao gerar connect token');
+            throw new Exception('Failed to generate a connect token');
         }
 
         return $response['accessToken'];
@@ -66,16 +66,16 @@ class PluggyService
 
     /*
     |--------------------------------------------------------------------------
-    | ITEMS (CONTAS CONECTADAS)
+    | Connected items
     |--------------------------------------------------------------------------
     */
 
-    public function buscarItens($userId)
+    public function getItems($user_id)
     {
-        return $this->request('GET', '/items?clientUserId=' . $userId);
+        return $this->request('GET', '/items?clientUserId=' . $user_id);
     }
 
-    public function buscarItemPorId($itemId)
+    public function getItemById($itemId)
     {
         return $this->request('GET', '/items/' . $itemId);
     }
@@ -86,7 +86,7 @@ class PluggyService
     |--------------------------------------------------------------------------
     */
 
-    public function buscarContas($itemId)
+    public function getAccounts($itemId)
     {
         return $this->request('GET', '/accounts?itemId=' . $itemId);
     }
@@ -97,21 +97,21 @@ class PluggyService
     |--------------------------------------------------------------------------
     */
 
-    public function buscarTransacoes($accountId)
+    public function getTransactions($accountId)
     {
         return $this->request('GET', '/transactions?accountId=' . $accountId);
     }
 
     /*
     |--------------------------------------------------------------------------
-    | CORE REQUEST (núcleo da integração)
+    | Core request
     |--------------------------------------------------------------------------
     */
 
     private function request($method, $endpoint, $body = null, $useAuth = true)
     {
         if ($useAuth && !$this->accessToken) {
-            $this->autenticar();
+            $this->authenticate();
         }
         $url = $this->baseUrl . $endpoint;
 
@@ -140,7 +140,7 @@ class PluggyService
         if (curl_errno($ch)) {
             $error = curl_error($ch);
             curl_close($ch);
-            throw new Exception('Erro de conexão com Pluggy: ' . $error);
+            throw new Exception('Connection error with Pluggy: ' . $error);
         }
 
         curl_close($ch);
@@ -148,7 +148,7 @@ class PluggyService
         $decoded = json_decode($response, true);
 
         if ($httpCode >= 400) {
-            $message = $decoded['message'] ?? 'Erro desconhecido na Pluggy';
+            $message = $decoded['message'] ?? 'Unknown Pluggy error';
             throw new Exception($message);
         }
 

@@ -1,23 +1,21 @@
-# O que e este programa?
+# About
 
-Este programa feito usando o FrameWork do CodeIgniter,
-feito como TCC.
+This program was built using the CodeIgniter framework,
+as a capstone project.
 
-*******************
-### Produzido Por:
+### Contributors
 
 - Pedro Honorato de Paula;
-- Saulo Rodrigues Donha, Como Amostradinho; 
+- Saulo Rodrigues Donha
 - Vinicius Oliveira Alfinito;
 - Guilherme Gomes de Souza;
 - Pedro Neves.
 
-*******************
-### Turma:
+### Class
 
-3º Desenvolvimento de Sistemas da [Etec de Itaquaquecetuba](https://etecitaqua.cps.sp.gov.br/).
+Third-year Systems Development at [Etec de Itaquaquecetuba](https://etecitaqua.cps.sp.gov.br/).
 
-### Orientadores:
+### Advisors
 
-- Professor Paulo ??;
-- Professor Marco ??.
+- Professor Paulo
+- Professor Marco

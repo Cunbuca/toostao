@@ -1,194 +1,179 @@
 <?php
-defined('BASEPATH') or exit('Acesso proibido');
+defined('BASEPATH') or exit('Access denied');
 
 class Toostao_model extends CI_Model
 {
-
     public function __construct()
     {
         parent::__construct();
         $this->load->database();
     }
 
-    public function verify_users_existence($userName, string $userEmail)
+    public function areUserCredentialsAvailable(?string $username, string $email): array
     {
-        $nomeAvailable = 0;
-        if ($userName != null) {
+        $usernameAvailable = true;
+        if ($username !== null) {
             $this->db->from('users');
-            $this->db->where('NomeDeUsuario', $userName);
-
-            $queryName = $this->db->get();
-
-            if ($queryName->num_rows() === 0) {
-                $nomeAvailable = true;
-            } else {
-                $nomeAvailable = false;
-            }
+            $this->db->where('username', $username);
+            $usernameAvailable = $this->db->get()->num_rows() === 0;
         }
 
         $this->db->from('users');
-        $this->db->where('Email', $userEmail);
+        $this->db->where('email', $email);
+        $emailAvailable = $this->db->get()->num_rows() === 0;
 
-        $queryEmail = $this->db->get();
+        return [$usernameAvailable, $emailAvailable];
+    }
 
-        if ($queryEmail->num_rows() === 0) {
-            $emailAvailable = true;
-        } else {
-            $emailAvailable = false;
-        }
-
-        return [$nomeAvailable, $emailAvailable];
-    } /////  OK
-
-    public function cadastro_model(array $dadosUsuario)
+    public function createUser(array $userData): bool
     {
-        $resultado = $this->db->insert('users', $dadosUsuario);
-        return $resultado;
-    } /////  OK
+        return $this->db->insert('users', $userData);
+    }
 
-    public function verify_user_creation($userName)
+    public function findUserByUsername(string $username)
     {
         $this->db->from('users');
-        $this->db->where('NomeDeUsuario', $userName);
+        $this->db->where('username', $username);
 
-        $queryName = $this->db->get();
-        return $queryName;
-    } /////  OK
+        return $this->db->get();
+    }
 
-    public function buscar_usuario(array $indice, String $tabela)
+    public function findUser(array $criteria, string $table): array
     {
-        $this->db->where($indice);
+        $this->db->where($criteria);
         $this->db->limit(1);
-        $query = $this->db->get($tabela);
-        echo ($this->db->error()['message']);
-        if (!$query->row()) {
+        $query = $this->db->get($table);
+        $record = $query->row();
+
+        if (!$record) {
             return [
-                'status' => false,
-                'erro' => $this->db->error()['message']
-            ];
-        } else {
-            return [
-                'status' => true,
-                'senha' => $query->row()->Senha,
-                'ID' => $query->row()->ID,
-                'Nome' => $query->row()->Nome,
-                'Email' => $query->row()->Email,
-                'StatusDaConta' => $query->row()->StatusDaConta
+                'success' => false,
+                'error' => $this->db->error()['message']
             ];
         }
-    } /////  OK
 
-    public function AdicionarCodigo(array $codigo, String $table, array $se)
+        return [
+            'success' => true,
+            'password_hash' => $record->password_hash,
+            'id' => $record->id,
+            'name' => $record->name,
+            'email' => $record->email,
+            'account_status' => $record->account_status
+        ];
+    }
+
+    public function updateToken(array $tokenData, string $table, array $criteria): void
     {
-        $this->db->where($se);
-        $this->db->update($table, $codigo);
-    } /////  OK
+        $this->db->where($criteria);
+        $this->db->update($table, $tokenData);
+    }
 
-    public function SalvarCodigo(array $codigo, String $table)
+    public function saveToken(array $tokenData, string $table): void
     {
-        $this->db->insert($table, $codigo);
-    } /////  OK
+        $this->db->insert($table, $tokenData);
+    }
 
-    public function GetCodigoPassword($ID)
+    public function getPasswordResetToken(int $userId): ?string
     {
-        $this->db->select('token');
-        $this->db->from('changepassword');
-        $this->db->where('userID', $ID);
-        $this->db->order_by('ID', 'DESC');
-        $this->db->limit(1);
-
-        $codigoDB = $this->db->get()->row()->token;
-        return $codigoDB;
-    } /////  OK
-
-    public function updatePassword($Senha, $email)
-    {
-        $this->db->set('Senha', $Senha);
-        $this->db->where('Email', $email);
-        $this->db->update('users');
-
-        if (!$this->db->affected_rows() > 0) {
-            return false;
-        } else {
-            return true;
-        }
-    } /////  OK
-
-    public function updateStatus(array $where, array $update, string $tabela)
-    {
-        $this->db->where($where[0], $where[1]);
-        $this->db->order_by($where[0], 'DESC');
-        $this->db->limit(1);
-        $this->db->update($tabela, $update);
-    } /////  OK
-
-    public function updateStatus2(array $where, array $update, string $tabela)
-    {
-        $this->db->where($where[0], $where[1]);
-        $this->db->order_by("ID", 'DESC');
-        $this->db->limit(1);
-        $this->db->update($tabela, $update);
-    } /////  OK
-
-    public function verifyIsValidCodigoPassword(String $idUser, string $table)
-    {
-        $registro = $this->db
-            ->select('isValid')
-            ->from($table)
-            ->where('userID', $idUser)
-            ->order_by('ID', 'DESC')
+        $record = $this->db
+            ->select('token')
+            ->from('password_reset_tokens')
+            ->where('user_id', $userId)
+            ->order_by('id', 'DESC')
             ->limit(1)
             ->get()
             ->row();
-        return (array) $registro;
-    } /////  OK
 
-    public function getUserIdByTokenHash(String $tokenHash, String $table)
+        return $record ? $record->token : null;
+    }
+
+    public function updatePassword(string $passwordHash, string $email): bool
     {
-        $registro = $this->db
-            ->select('userID')
-            ->select('isValid')
+        $this->db->set('password_hash', $passwordHash);
+        $this->db->where('email', $email);
+        $this->db->update('users');
+
+        return $this->db->affected_rows() > 0;
+    }
+
+    public function updateLatestStatus(array $criteria, array $updates, string $table): void
+    {
+        $this->db->where($criteria[0], $criteria[1]);
+        $this->db->order_by($criteria[0], 'DESC');
+        $this->db->limit(1);
+        $this->db->update($table, $updates);
+    }
+
+    public function updateLatestStatusById(array $criteria, array $updates, string $table): void
+    {
+        $this->db->where($criteria[0], $criteria[1]);
+        $this->db->order_by('id', 'DESC');
+        $this->db->limit(1);
+        $this->db->update($table, $updates);
+    }
+
+    public function isLatestTokenValid(int $userId, string $table): array
+    {
+        $record = $this->db
+            ->select('is_valid')
+            ->from($table)
+            ->where('user_id', $userId)
+            ->order_by('id', 'DESC')
+            ->limit(1)
+            ->get()
+            ->row();
+
+        return (array) $record;
+    }
+
+    public function getUserIdByTokenHash(string $tokenHash, string $table)
+    {
+        $record = $this->db
+            ->select('user_id')
+            ->select('is_valid')
             ->from($table)
             ->where('token', $tokenHash)
             ->limit(1)
             ->get()
             ->row();
-        if ($registro) {
-            $registro = (array) $registro;
-            if ($registro["isValid"] != 1) {
+
+        if ($record) {
+            if ($record->is_valid != 1) {
                 return false;
-            } else {
-                return $registro["userID"];
             }
+
+            return $record->user_id;
         }
+
+        return false;
     }
 
-    public function MassiveDelete()
+    public function deleteExpiredAccounts(): array
     {
-        $resposta = [];
         $query = $this->db
-            ->select("userID")
-            ->from("deleteaccount")
-            ->where("isValid", 1)
-            ->where("expirationDate<=", 'CURDATE()', false)
+            ->select('user_id')
+            ->from('account_deletion_tokens')
+            ->where('is_valid', 1)
+            ->where('expiration_date<=', 'CURDATE()', false)
             ->get();
-        $result = $query->result_array();
-        $num_rows = $query->num_rows();
-        if ($num_rows >= 1) {
-            foreach ($result as $value) {
-                $this->db
-                    ->where("ID", $value["userID"])
-                    ->delete("users");
-                array_push($resposta, $value["userID"]);
-            }
-        }else{
-            return ["qtd" => 0];
+        $records = $query->result_array();
+        $deletedUserIds = [];
+
+        foreach ($records as $record) {
+            $this->db
+                ->where('id', $record['user_id'])
+                ->delete('users');
+            $deletedUserIds[] = $record['user_id'];
         }
-        return ["each" => $resposta, "qtd" => count($resposta)];
+
+        return [
+            'deleted_user_ids' => $deletedUserIds,
+            'count' => count($deletedUserIds)
+        ];
     }
 
-    public function SalvarItemPluggy(array $dados)
+    public function savePluggyConnection(array $connectionData): bool
     {
-        return $this->db->insert('conexoes_pluggy', $dados);
+        return $this->db->insert('pluggy_connections', $connectionData);
     }
 }

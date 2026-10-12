@@ -9,121 +9,121 @@ local ltn12 = require("ltn12")
 print("=====================================\
         Robozinho-Jormungandr        \
 =====================================\
-Este programa existe com o proposito\
-de automatizar o teste a API do\
-sistema Toostao (ToostaoAapi).\
-Atualmente compativel com a versao\
+This program exists to\
+automate API testing for the\
+Toostao system (ToostaoAapi).\
+Currently compatible with version\
 1.0-Jormungandr\
 =====================================")
 
---local url        = "https://toostao-jormungandr.up.railway.app"--Servidor de Produção
-local url        = "http://localhost/toostao/ApiToostao" --Servidor Local
-local qtdSuccess = 0
-local qtdError   = 0
-local VERDE      = "\27[32m"
-local VERMELHO   = "\27[31m"
-local AZUL       = "\27[34m"
-local AMARELO    = "\27[33m"
+--local url        = "https://toostao-jormungandr.up.railway.app" --Production server
+local url        = "http://localhost/toostao/ApiToostao" --Local server
+local successCount = 0
+local errorCount   = 0
+local GREEN      = "\27[32m"
+local RED   = "\27[31m"
+local BLUE       = "\27[34m"
+local YELLOW    = "\27[33m"
 local RESET      = "\27[0m"
 
 local sendBody   = {
-        nome = "João Silva",
-        usuario = "joaosilva",
-        Email = "joao@email.com",
-        senha = "Senha@Forte2026"
+        name = "John Smith",
+        username = "johnsmith",
+        email = "john@example.com",
+        password = "StrongPassword@2026"
 }
 print()
-print("Credencias sendo Utilizadas...")
+print("Using test credentials...")
 print(json.encode(sendBody, { indent = true }))
 
-local endPoints = {
+local endpoints = {
         {
-                nome = "cadastro",
-                methodo = "POST",
-                path = "/Controller/cadastro",
+                name = "register",
+                method = "POST",
+                path = "/Controller/register",
                 responses = {
                         {
                                 code = 200,
                                 message =
-                                "Cadastro realizado, verifique sua caixa de entrada ou ate o spam para confirmar o email"
+                                "Registration completed. Check your inbox or spam folder to verify your email."
                         },
                         {
                                 code = 400,
-                                message = "preencha todos os campos"
+                                message = "Please fill in all fields"
                         },
                         {
                                 code = 409,
-                                message = "Email ja cadastrado"
+                                message = "Email is already registered"
                         },
                         {
                                 code = 409,
-                                message = "Usuário ja cadastrado"
+                                message = "Username is already registered"
                         },
                         {
                                 code = 422,
-                                message = "Nome, nome de usuário ou email inválidos"
+                                message = "Name, username, or email is invalid"
                         },
                         {
                                 code = 422,
-                                message = "Senha fraca ou inválida"
+                                message = "Password is weak or invalid"
                         },
                         {
                                 code = 500,
-                                message = "Erro ao criar usuário"
+                                message = "Error creating user"
                         }
                 }
         },
         {
-                nome = "login",
-                methodo = "POST",
+                name = "login",
+                method = "POST",
                 path = "/Controller/login",
                 responses = {
                         {
                                 code = 200,
-                                message = "Login realizado"
+                                message = "Login successful"
                         },
                         {
                                 code = 400,
-                                message = "preencha os campos email e senha"
+                                message = "Please enter your email and password"
                         },
                         {
                                 code = 400,
-                                message = 'usuario não encontrado'
+                                message = 'User not found'
                         },
                         {
                                 code = 401,
-                                message = "Senha ou email invalidos"
+                                message = "Invalid email or password"
                         },
                         {
                                 code = 401,
-                                message = "email ainda nao verificado"
+                                message = "Email address has not been verified"
                         },
                         {
                                 code = 401,
-                                message = "Token expirado"
+                                message = "Token has expired"
                         }
                 }
         },
         {
-                nome = "esqueciSenha",
-                methodo = "POST",
-                path = "/Controller/esqueciSenha",
+                name = "requestPasswordReset",
+                method = "POST",
+                path = "/Controller/requestPasswordReset",
                 responses = {
                         {
                                 code = 200,
-                                message = "verifique sua caixa de entrada ou ate o spam"
+                                message = "Check your inbox or spam folder."
                         },
                         {
                                 code = 400,
-                                message = "preencha os campos corretamente"
+                                message = "Please fill in all fields"
                         },
                         {
                                 code = 400,
-                                message = 'usuario não encontrado'
+                                message = 'User not found'
                         },
                         {
                                 code = 401,
-                                message = "email ainda nao verificado"
+                                message = "Email address has not been verified"
                         },
                         {
                                 code = 502,
@@ -131,190 +131,185 @@ local endPoints = {
                         },
                         {
                                 code = 502,
-                                message = "erro do servidor de email"
+                                message = "SMTP/Resend server failure"
                         }
                 }
         },
         {
-                nome = "ResetPassword",
-                methodo = "POST",
-                path = "/Controller/ResetPassword",
+                name = "resetPassword",
+                method = "POST",
+                path = "/Controller/resetPassword",
                 responses = {
                         {
                                 code = 200,
-                                message = "senha trocada"
+                                message = "Password changed successfully"
                         },
                         {
                                 code = 400,
-                                message = "as senhas não batem"
+                                message = "Passwords do not match"
                         },
                         {
                                 code = 400,
-                                message = "senha igual a anterior"
+                                message = "The new password must differ from the current password"
                         },
                         {
                                 code = 400,
-                                message = "usuario não encontrado"
+                                message = "User not found"
                         },
                         {
                                 code = 401,
-                                message = "Tempo expirado"
+                                message = "Token has expired"
                         },
                         {
                                 code = 401,
-                                message = "email ainda nao verificado"
+                                message = "Email address has not been verified"
                         },
                         {
                                 code = 422,
-                                message = "senha fraca"
+                                message = "Password is weak or invalid"
                         },
                         {
                                 code = 500,
-                                message = "erro ao trocar a senha"
+                                message = "Error updating password"
                         }
                 }
         },
         {
-                nome = "ValidarEmail",
-                methodo = "POST",
-                path = "/Controller/ValidarEmail",
+                name = "verifyEmail",
+                method = "POST",
+                path = "/Controller/verifyEmail",
                 responses = {
                         {
                                 code = 200,
-                                message = "conta verificada"
+                                message = "Account verified"
                         },
                         {
                                 code = 400,
-                                message = "a conta ja foi verificada antes"
+                                message = "The account has already been verified"
                         },
                         {
                                 code = 400,
-                                message = 'senha igual a anterior'
+                                message = 'Please fill in all fields'
                         },
                         {
                                 code = 400,
-                                message = 'usuario não encontrado'
+                                message = 'User not found'
                         },
                         {
                                 code = 401,
-                                message = "codigo invalido"
+                                message = "Invalid token"
                         }
                 }
         },
 }
 
-for index, endpoint in ipairs(endPoints) do
-        local function dispararRequisicao(url, metodo, payloadTabela, tokenJWT)
-                local jsonPayload = json.encode(payloadTabela)
-                local response_body = {}
-                local headers_finais = {
+for _, endpoint in ipairs(endpoints) do
+        local function sendRequest(requestUrl, method, payload, token)
+                local jsonPayload = json.encode(payload)
+                local responseBody = {}
+                local requestHeaders = {
                         ["Content-Type"]   = "application/json",
                         ["Content-Length"] = tostring(#jsonPayload),
                 }
 
-                if tokenJWT and tokenJWT ~= "" then
-                        headers_finais = {
-                                ["Authorization"] = "Bearer " .. tokenJWT,
+                if token and token ~= "" then
+                        requestHeaders = {
+                                ["Authorization"] = "Bearer " .. token,
                         }
                 end
 
-                local resultado, code, response_headers, status = https.request({
-                        url = url .. endpoint.path,
-                        method = metodo or "POST",
-                        headers = headers_finais,
+                local _, code = https.request({
+                        url = requestUrl .. endpoint.path,
+                        method = method or "POST",
+                        headers = requestHeaders,
                         source = ltn12.source.string(jsonPayload),
-                        sink = ltn12.sink.table(response_body)
+                        sink = ltn12.sink.table(responseBody)
                 })
-                local body = table.concat(response_body)
-                local dados, _, erro = json.decode(body)
-                return tonumber(code), dados
+                local body = table.concat(responseBody)
+                local decodedBody = json.decode(body)
+                return tonumber(code), decodedBody
         end
-        local textoBase = AMARELO ..
-            "===== Inicio dos teste no EndPoint (" .. endpoint.nome .. " - Path:\"" .. endpoint.path .. "\") "
-        local faltam = 273 - #textoBase
-        local preenchimento = ""
-        if faltam > 0 then
-                preenchimento = string.rep("=", faltam)
+        local base_text = YELLOW ..
+            "===== Starting endpoint test (" .. endpoint.name .. " - Path:\"" .. endpoint.path .. "\") "
+        local remaining_length = 273 - #base_text
+        local padding = ""
+        if remaining_length > 0 then
+                padding = string.rep("=", remaining_length)
         end
-        print("\n" .. textoBase .. preenchimento .. RESET)
+        print("\n" .. base_text .. padding .. RESET)
 
-        for index, response in ipairs(endpoint.responses) do
-                local tempo_inicio = os.clock()
+        for _, expectedResponse in ipairs(endpoint.responses) do
+                local start_time = os.clock()
 
-                local code, body = dispararRequisicao(url, "POST", sendBody, nil)
+                local code, body = sendRequest(url, endpoint.method, sendBody, nil)
 
-                local tempo_fim = os.clock()
-                local tempo_resposta = (tempo_fim - tempo_inicio) * 1000
+                local end_time = os.clock()
+                local response_time = (end_time - start_time) * 1000
                 if not code then
-                        print(AMARELO .. "sem resposta ou servidor not found.." .. RESET .. "Time:" ..
-                                tempo_resposta .. "ms")
+                        print(YELLOW .. "No response or server not found." .. RESET .. "Time:" ..
+                                response_time .. "ms")
                 else
-                        -- 1. IDENTIFICAÇÃO DO TIPO DE RETORNO
-                        local eh_resposta_api = false
-                        MensagemRecebida = ""
+                        local is_api_response = false
+                        local receivedMessage = ""
 
                         if type(body) == "table" then
-                                -- Se decodificou como tabela e tem a chave 'mensagem', veio da tua API
-                                if body.mensagem then
-                                        eh_resposta_api = true
-                                        MensagemRecebida = body.menssagem
-                                        -- Caso tua API use 'message' em inglês ou outra chave em algumas respostas
+                                if body.message then
+                                        is_api_response = true
+                                        receivedMessage = body.message
                                 end
                         end
 
-                        -- Se não for uma resposta estruturada da API e contiver indícios de HTML do CodeIgniter
-                        if not eh_resposta_api then
-                                local tituloErro = body.message
-                                local textoCrash = VERMELHO ..
-                                    "Erro interno do Server!.....:" .. RESET.."(" .. "Code: "..code
-                                print(textoCrash .. ", Detalhe do Crash: " .. "\""..tituloErro.."\", FileName: ".."\""..body.filename.."\" Line: "..body.line..")"..".Time: " .. tempo_resposta .. "ms")
-                                -- Printa as primeiras linhas do erro ou título para você saber onde quebrou no PHP
-                                qtdError = qtdError + 1
-                        elseif code == response.code then
-                                local textoBase = VERDE ..
-                                    "Sucesso na resposta esperada:" ..
-                                    RESET .. "(Code: " .. response.code .. ", message: \"" .. response.message .. "\")"
+                        if not is_api_response then
+                                local errorTitle = body.message
+                                local crashText = RED ..
+                                    "Internal server error:" .. RESET .. "(" .. "Code: " .. code
+                                print(crashText .. ", Crash details: " .. "\"" .. errorTitle .. "\", File: \"" .. body.filename .. "\" Line: " .. body.line .. ". Time: " .. response_time .. "ms")
+                                errorCount = errorCount + 1
+                        elseif code == expectedResponse.code then
+                                local base_text = GREEN ..
+                                    "Expected response received:" ..
+                                    RESET .. "(Code: " .. expectedResponse.code .. ", message: \"" .. expectedResponse.message .. "\")"
 
-                                local faltam = 150 - #textoBase
-                                local preenchimento = ""
-                                if faltam > 0 then
-                                        preenchimento = string.rep(".", faltam)
+                                local remaining_length = 150 - #base_text
+                                local padding = ""
+                                if remaining_length > 0 then
+                                        padding = string.rep(".", remaining_length)
                                 end
 
-                                print(textoBase .. preenchimento .. "Time: " .. tempo_resposta .. "ms" .. RESET)
-                                qtdSuccess = qtdSuccess + 1
+                                print(base_text .. padding .. "Time: " .. response_time .. "ms" .. RESET)
+                                successCount = successCount + 1
                         else
-                                textoBase = VERMELHO ..
-                                    "Erro, resposta esperada.....:" ..
-                                    RESET .. "(Code: " .. response.code .. ", message: \"" .. response.message .. "\")"
-                                local faltam = 150 - #textoBase
-                                local preenchimento = ""
-                                if faltam > 0 then
-                                        preenchimento = string.rep(".", faltam)
+                                base_text = RED ..
+                                    "Unexpected response:" ..
+                                    RESET .. "(Code: " .. expectedResponse.code .. ", message: \"" .. expectedResponse.message .. "\")"
+                                local remaining_length = 150 - #base_text
+                                local padding = ""
+                                if remaining_length > 0 then
+                                        padding = string.rep(".", remaining_length)
                                 end
-                                local textoPorra = textoBase ..
-                                    preenchimento ..
-                                    VERMELHO ..
-                                    "RespostaRecebida.:" .. RESET .. "(Code: " .. code .. ", message: \"" .. body.mensagem .. "\")"
-                                preenchimento = ""
-                                faltam = 274 - #textoPorra
-                                if faltam > 0 then
-                                        preenchimento = string.rep(".", faltam)
+                                local mismatch_text = base_text ..
+                                    padding ..
+                                    RED ..
+                                    "Received response:" .. RESET .. "(Code: " .. code .. ", message: \"" .. receivedMessage .. "\")"
+                                padding = ""
+                                remaining_length = 274 - #mismatch_text
+                                if remaining_length > 0 then
+                                        padding = string.rep(".", remaining_length)
                                 end
-                                print(textoPorra .. preenchimento .. "Time:" .. tempo_resposta .. "ms" .. RESET)
+                                print(mismatch_text .. padding .. "Time:" .. response_time .. "ms" .. RESET)
 
-                                qtdError = qtdError + 1
+                                errorCount = errorCount + 1
                         end
                 end
         end
 end
-local textoBase = AMARELO ..
-    "=====  Teste terminado, Resumo "
-local faltam = 273 - #textoBase
-local preenchimento = ""
-if faltam > 0 then
-        preenchimento = string.rep("=", faltam)
+local base_text = YELLOW ..
+    "=====  Test completed. Summary "
+local remaining_length = 273 - #base_text
+local padding = ""
+if remaining_length > 0 then
+        padding = string.rep("=", remaining_length)
 end
-print("\n" .. textoBase .. preenchimento .. RESET)
-print(VERMELHO .. "Erros.: " .. qtdError .. RESET)
-print(VERDE .. "Certos: " .. qtdSuccess .. RESET)
+print("\n" .. base_text .. padding .. RESET)
+print(RED .. "Errors: " .. errorCount .. RESET)
+print(GREEN .. "Passed: " .. successCount .. RESET)

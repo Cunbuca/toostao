@@ -1,13 +1,13 @@
 </html>
 
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="en">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <!--Para estilizar basicamente voce não deve mecher no codigo PHP (o que esta dentro de <?= "" ?>) -->
-    <title>Cancelar o delete da conta</title>
+    <!--Do not edit PHP code inside <?= "" ?> when styling this page. -->
+    <title>Cancel account deletion</title>
     <style>
         * {
             margin: 0;
@@ -188,26 +188,26 @@
             </svg>
         </div>
 
-        <h1>Cancelar o delete da conta</h1>
-        <p class="subtitle">Ensira sua senha para confirmar que e voce quem deseja cancelar o delete da conta.</p>
+        <h1>Cancel account deletion</h1>
+        <p class="subtitle">Enter your password to confirm that you want to cancel account deletion.</p>
 
-        <form id="form-redefinir">
+        <form id="account-deletion-form">
             <input type="hidden" id="token" value="<?= htmlspecialchars($token) ?>">
-            <input type="hidden" id="userID" value="<?= htmlspecialchars($userId) ?>">
+            <input type="hidden" id="user_id" value="<?= htmlspecialchars($user_id) ?>">
 
             <div class="field">
-                <label for="senha">Senha</label>
-                <input type="password" id="senha" placeholder="digite sua senha" required minlength="8">
+                <label for="password">Password</label>
+                <input type="password" id="password" placeholder="Enter your password" required minlength="8">
             </div>
 
-            <button type="submit" id="btn-submit">Cancelar Delete</button>
+            <button type="submit" id="btn-submit">Cancel deletion</button>
         </form>
 
         <div class="message" id="message"></div>
     </div>
 
     <script>
-        const form = document.getElementById('form-redefinir');
+        const form = document.getElementById('account-deletion-form');
         const btn = document.getElementById('btn-submit');
         const messageBox = document.getElementById('message');
 
@@ -225,45 +225,45 @@
                     hideMessage();
 
                     const token = document.getElementById('token').value;
-                    const userID = document.getElementById('userID').value;
-                    const senhaObj = document.getElementById('senha');
-                    const senha = document.getElementById('senha').value;
+                    const user_id = document.getElementById('user_id').value;
+                    const passwordInput = document.getElementById('password');
+                    const password = passwordInput.value;
 
                     btn.disabled = true;
-                    btn.innerHTML = '<span class="spinner"></span>Cancelando...';
+                    btn.innerHTML = '<span class="spinner"></span>Canceling...';
 
                     try {
-                        const res = await fetch('<?= base_url('Controller/CancelSoftDelete') ?>', {
+                        const res = await fetch('<?= base_url('Controller/cancelAccountDeletion') ?>', {
                             method: 'POST',
                             headers: {
                                 'Content-Type': 'application/json'
                             },
                             body: JSON.stringify({
                                 token: token,
-                                Senha: senha,
-                                userID: userID
+                                password: password,
+                                user_id: user_id
                             })
                         });
 
                         const data = await res.json();
 
-                            if (data.status === true) {
-                                showMessage(data.mensagem || 'delete da conta feito com sucesso! Você já pode voltar a usar normalmente.', 'success');
+                            if (res.ok) {
+                                showMessage(data.message || 'Account deletion canceled successfully. You can now use your account again.', 'success');
                                 form.reset();
                                 btn.innerHTML = '';
                                 btn.hidden = true;
-                                senhaObj.value = "•".repeat(senha.length);
-                                senhaObj.disabled = true;
+                                passwordInput.value = "•".repeat(password.length);
+                                passwordInput.disabled = true;
                             } else {
-                                showMessage(data.mensagem || 'Não foi possível cancelar o delete da conta. Tente novamente.', 'error');
+                                showMessage(data.message || 'Could not cancel account deletion. Please try again.', 'error');
                                 btn.disabled = false;
-                                btn.innerHTML = 'Redefinir senha';
+                                btn.innerHTML = 'Cancel deletion';
                             }
                         }
                         catch (err) {
-                            showMessage('Erro de conexão com o servidor. Tente novamente.', 'error');
+                            showMessage('Connection error. Please try again.', 'error');
                             btn.disabled = false;
-                            btn.innerHTML = 'Redefinir senha';
+                            btn.innerHTML = 'Cancel deletion';
                         }
                     });
     </script>

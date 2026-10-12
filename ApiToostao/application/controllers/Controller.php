@@ -1,9 +1,9 @@
 <?php
-defined('BASEPATH') or exit('Acesso proibido!');
+defined('BASEPATH') or exit('Access denied!');
 
 define('JWT_SECRET', $_ENV['JWT_SECRET']);
-define('LINK_VALIDAR_EMAIL', $_ENV['LINK_VALIDAR_EMAIL']);
-define('LINK_RESET_SENHA', $_ENV['LINK_RESET_SENHA']);
+define('LINK_VERIFY_EMAIL', $_ENV['LINK_VERIFY_EMAIL']);
+define('LINK_RESET_PASSWORD', $_ENV['LINK_RESET_PASSWORD']);
 define('RESEND_MAIL_API_KEY', $_ENV['RESEND_MAIL_API_KEY']);
 define('PRODUCTION_EMAIL', $_ENV['PRODUCTION_EMAIL']);
 define('DEVELOPMENT_EMAIL', $_ENV['DEVELOPMENT_EMAIL']);
@@ -11,7 +11,7 @@ define('LINK_SOFTDELETE', $_ENV['LINK_SOFTDELETE']);
 define('DELETE_PASSWORD', $_ENV['DELETE_PASSWORD']);
 define('PASSWORD_REQUIRED', '/^(?=.*[a-zA-Z])(?=.*\\d)(?=.*[!@#$%^&*(),.?\":{}|<>_#\\-+=§\\[\\]]).+$/');
 
-// Define o codigo de respostas HTTP
+// Define HTTP response codes
 define('HTTP_OK', 200);
 define('HTTP_BAD_REQUEST', 400);
 define('HTTP_UNAUTHORIZED', 401);
@@ -37,34 +37,34 @@ header('Access-Control-Allow-Headers: Content-Type');
 #[OA\Info(
 	title: 'ToostaoAapi',
 	version: '1.0-Jormungandr',
-	description: "API Agnóstica desenvolvida em CodeIgniter 3 para o ecossistema do Toostão. Centraliza os fluxos de autenticação, segurança e integração de dados corporativos utilizando tokens JWT para persistência de estado.",
+	description: "API developed in CodeIgniter 3 for the Toostão ecosystem. It centralizes authentication, security, and corporate data integration workflows, utilizing JWT tokens for state persistence.",
 	contact: new OA\Contact(
-		name: "Suporte Técnico Toostão",
+		name: "Toostão Technical Support",
 		email: "sandh.toostao@gmail.com"
 	)
 )]
 #[OA\Server(
 	url: 'https://toostao-jormungandr.up.railway.app/',
-	description: 'Servidor de Produção (Railway)'
+	description: 'Production Server (Railway)'
 )]
 #[OA\Server(
 	url: 'http://localhost/toostao/ApiToostao/',
-	description: 'Ambiente de Desenvolvimento Local'
+	description: 'Local Development Environment'
 )]
 #[OA\Tag(
-	name: 'Autenticação',
-	description: 'OAs para controle de acesso, cadastro e recuperação de conta'
+	name: 'Authentication',
+	description: 'API operations for access control, registration, and account recovery'
 )]
 #[OA\Tag(
 	name: 'Interface (Views)',
-	description: 'Rotas responsáveis por renderizar as páginas web no CodeIgniter'
+	description: 'Routes responsible for rendering web pages in CodeIgniter'
 )]
 #[OA\SecurityScheme(
 	securityScheme: 'bearerAuth',
 	type: 'http',
 	scheme: 'bearer',
 	bearerFormat: 'JWT',
-	description: 'Insira o token JWT retornado no login para acessar rotas protegidas'
+	description: 'Enter the JWT token returned upon login to access protected routes.'
 )]
 
 class Controller extends CI_Controller
@@ -82,50 +82,50 @@ class Controller extends CI_Controller
 	////////////////////////////////////
 
 	#[OA\POST(
-		path: '/Controller/cadastro',
-		tags: ["Autenticação"],
-		summary: "Realiza o cadastro de um novo usuário",
+		path: '/Controller/register',
+		tags: ["Authentication"],
+		summary: "Registers a new user",
 		requestBody: new OA\RequestBody(
 			required: true,
-			description: 'Dados necessários para a criação da conta',
+			description: 'Information required to create the account',
 			content: new OA\JsonContent(
 				required: [
-					'nome',
-					'usuario',
-					'Email',
-					'senha'
+					'name',
+					'username',
+					'email',
+					'password'
 				],
 				properties: [
 					new OA\Property(
-						property: 'nome',
+						property: 'name',
 						type: 'string',
 						minLength: 2,
 						maxLength: 100,
-						example: 'João Silva'
+						example: 'John Smith'
 					),
 					new OA\Property(
-						property: 'usuario',
+						property: 'username',
 						type: 'string',
 						minLength: 2,
 						maxLength: 20,
-						example: 'joaosilva'
+						example: 'johnsmith'
 					),
 					new OA\Property(
-						property: 'Email',
+						property: 'email',
 						type: 'string',
 						format: 'email',
 						minLength: 2,
 						maxLength: 100,
-						example: 'joao@email.com'
+						example: 'john@example.com'
 					),
 					new OA\Property(
-						property: 'senha',
+						property: 'password',
 						type: 'string',
 						format: 'password',
 						minLength: 12,
 						maxLength: 100,
-						description: 'A senha deve conter pelo menos uma letra, um número e um caractere especial.',
-						example: 'Senha@Forte2026'
+						description: 'The password must contain at least one letter, one number, and one special character.',
+						example: 'StrongPassword@2026'
 					)
 				]
 			)
@@ -133,81 +133,81 @@ class Controller extends CI_Controller
 		responses: [
 			new OA\Response(
 				response: HTTP_OK,
-				description: 'Cadastro realizado com sucesso',
+				description: 'Registration completed successfully',
 				content: new OA\JsonContent(
 					properties: [
 						new OA\Property(
-							property: 'mensagem',
+							property: 'message',
 							type: 'string',
-							example: 'Cadastro realizado, verifique sua caixa de entrada ou ate o spam para confirmar o email'
+							example: 'Registration completed. Check your inbox or spam folder to verify your email.'
 						),
 					]
 				)
 			),
 			new OA\Response(
 				response: HTTP_INTERNAL_SERVER_ERROR,
-				description: 'Erro interno do servidor ao salvar registro',
+				description: 'Internal server error while saving the record',
 				content: new OA\JsonContent(
 					properties: [
 						new OA\Property(
-							property: 'mensagem',
+							property: 'message',
 							type: 'string',
-							example: 'Erro ao criar usuário'
+							example: 'Error creating user'
 						),
 					]
 				)
 			),
 			new OA\Response(
 				response: HTTP_CONFLICT,
-				description: 'Conflito (Dados já existentes no banco)',
+				description: 'Conflict (data already exists in the database)',
 				content: new OA\JsonContent(
 					properties: [
-						new OA\Property(property: 'mensagem', type: 'string')
+						new OA\Property(property: 'message', type: 'string')
 					],
 					examples: [
 						new OA\Examples(
-							example: 'emailCadastrado',
-							summary: 'E-mail em uso',
-							value: ['mensagem' => 'Email ja cadastrado']
+							example: 'emailAlreadyRegistered',
+							summary: 'Email is already in use',
+							value: ['message' => 'Email is already registered']
 						),
 						new OA\Examples(
-							example: 'usuarioCadastrado',
-							summary: 'Nome de usuário em uso',
-							value: ['mensagem' => 'Usuário ja cadastrado']
+							example: 'usernameAlreadyRegistered',
+							summary: 'Username is already in use',
+							value: ['message' => 'Username is already registered']
 						)
 					]
 				)
 			),
 			new OA\Response(
 				response: HTTP_UNPROCESSABLE_ENTITY,
-				description: 'Falha de validação dos dados enviados',
+				description: 'Request data validation failed',
 				content: new OA\JsonContent(
 					properties: [
-						new OA\Property(property: 'mensagem', type: 'string')
+						new OA\Property(property: 'message', type: 'string')
 					],
 					examples: [
 						new OA\Examples(
-							example: 'tamanhoInvalido',
-							summary: 'Dados muito curtos',
-							value: ['mensagem' => 'Nome, nome de usuário ou email inválidos']
+							example: 'invalidLength',
+							summary: 'Input is too short',
+							value: ['message' => 'Name, username, or email is invalid']
 						),
 						new OA\Examples(
-							example: 'senhaFraca',
-							summary: 'Senha fora do padrão de segurança',
-							value: ['mensagem' => 'Senha fraca ou inválida']
+							example: 'weakPassword',
+							summary: 'Password does not meet security requirements',
+							value: ['message' => 'Password is weak or invalid']
 						)
 					]
 				)
 			),
 			new OA\Response(
 				response: HTTP_BAD_REQUEST,
-				description: 'Requisição inválida (Campos obrigatórios vazios ou ausentes)',
+				description: 'Invalid request (required fields are empty or missing)',
 				content: new OA\JsonContent(
 					properties: [
 						new OA\Property(
-							property: 'mensagem',
+							property: 'message',
 							type: 'string',
-							example: 'preencha todos os campos'
+							example: 'Please fill in all fields'
 						),
 					]
 				)
@@ -215,60 +215,60 @@ class Controller extends CI_Controller
 		]
 	)]
 
-	public function cadastro()
+	public function register()
 	{
 		$json = file_get_contents('php://input');
-		$dados = json_decode($json, true);
+		$data = json_decode($json, true);
 
-		if (empty($dados)) {
-			return $this->responder(HTTP_BAD_REQUEST, 'preencha todos os campos');
+		if (empty($data)) {
+			return $this->respond(HTTP_BAD_REQUEST, 'Please fill in all fields');
 		}
 
-		$codigo = bin2hex(random_bytes(32));
-		$codigo = hash('sha256', $codigo);
+		$code = bin2hex(random_bytes(32));
+		$code = hash('sha256', $code);
 
-		$dadosUsuario = [
-			'Nome' => $dados['nome'],
-			'NomeDeUsuario' => $dados['usuario'],
-			'Email' => $dados['Email'],
-			'Senha' => password_hash($dados["senha"], PASSWORD_DEFAULT),
-			'StatusDaContaToken' => $codigo
+		$userData = [
+			'name' => $data['name'],
+			'username' => $data['username'],
+			'email' => $data['email'],
+			'password_hash' => password_hash($data["password"], PASSWORD_DEFAULT),
+			'account_status_token' => $code
 		];
 
 		if (
-			(strlen($dados['nome']) < 2 || strlen($dados['nome']) > 100) ||
-			(strlen($dados['usuario']) < 2 || strlen($dados['usuario']) > 20) ||
-			(strlen($dados['Email']) < 2 || strlen($dados['Email']) > 100)
+			(strlen($data['name']) < 2 || strlen($data['name']) > 100) ||
+			(strlen($data['username']) < 2 || strlen($data['username']) > 20) ||
+			(strlen($data['email']) < 2 || strlen($data['email']) > 100)
 		) {
-			return $this->responder(HTTP_UNPROCESSABLE_ENTITY, 'Nome, nome de usuário ou email inválidos');
+			return $this->respond(HTTP_UNPROCESSABLE_ENTITY, 'Name, username, or email is invalid');
 		}
 
 		if (
-			!preg_match(PASSWORD_REQUIRED, $dados["senha"]) ||
-			strlen($dados["senha"]) < 12 ||
-			strlen($dados["senha"]) > 100
+			!preg_match(PASSWORD_REQUIRED, $data["password"]) ||
+			strlen($data["password"]) < 12 ||
+			strlen($data["password"]) > 100
 		) {
-			return $this->responder(HTTP_UNPROCESSABLE_ENTITY, 'Senha fraca ou inválida');
+			return $this->respond(HTTP_UNPROCESSABLE_ENTITY, 'Password is weak or invalid');
 		}
 
-		$available = $this->Toostao_model->verify_users_existence($dados['usuario'], $dados['Email']);
+		$available = $this->Toostao_model->areUserCredentialsAvailable($data['username'], $data['email']);
 		if ($available[1] == false) {
-			return $this->responder(HTTP_CONFLICT, 'Email ja cadastrado');
+			return $this->respond(HTTP_CONFLICT, 'Email is already registered');
 		} else if ($available[0] == false) {
-			return $this->responder(HTTP_CONFLICT, 'Usuário ja cadastrado');
+			return $this->respond(HTTP_CONFLICT, 'Username is already registered');
 		} else {
-			$this->Toostao_model->cadastro_model($dadosUsuario);
-			$verify = $this->Toostao_model->verify_user_creation($dados['usuario']);
+			$this->Toostao_model->createUser($userData);
+			$verify = $this->Toostao_model->findUserByUsername($data['username']);
 
 			if ($verify->num_rows() === 0) {
-				return $this->responder(HTTP_INTERNAL_SERVER_ERROR, 'Erro ao criar usuário');
+				return $this->respond(HTTP_INTERNAL_SERVER_ERROR, 'Error creating user');
 			} else {
-				$subject = "confirme o email";
-				$body = "teste: clique no link para confirmar seu email:<br>" . LINK_VALIDAR_EMAIL . $codigo . "<br>caso não tenha sido voce não clique no link";
+				$subject = 'Verify your email address';
+				$body = 'Click the link to verify your email address:<br>' . LINK_VERIFY_EMAIL . $code . '<br>If you did not request this, do not click the link.';
 				$altbody = 'This is the body in plain text for non-HTML mail clients';
-				$email = $this->sendEmail($dados['Email'], $subject, $body, $altbody);
+				$email = $this->sendEmail($data['email'], $subject, $body, $altbody);
 				if ($email) {
-					return $this->responder(HTTP_OK, "Cadastro realizado, verifique sua caixa de entrada ou ate o spam para confirmar o email");
+					return $this->respond(HTTP_OK, "Registration completed. Check your inbox or spam folder to verify your email.");
 				}
 			}
 		}
@@ -276,32 +276,30 @@ class Controller extends CI_Controller
 
 	#[OA\POST(
 		path: '/Controller/login',
-		tags: ["Autenticação"],
-		summary: "Autentica o usuário na aplicação",
-		description: "Permite o acesso à plataforma de duas maneiras independentes: 
-				1) Fornecendo Email e Senha no corpo da requisição (dispensa o uso de Token). 
-				2) Enviando apenas o token JWT no cabeçalho 'Authorization: Bearer <token>' (dispensa o envio de dados no corpo). Ambas retornam um 'NewToken' válido por 2 dias.",
+		tags: ["Authentication"],
+		summary: 'Authenticates the user',
+		description: 'Access the platform either by providing an email address and password in the request body, or by sending a JWT in the Authorization header. Both methods return a new token valid for 2 days.',
 		security: [
-			[], // Define que a rota pode ser acessada sem token (Uso com Email e Senha)
-			['bearerAuth' => []] // Define a opção de autenticação via Token Bearer
+			[],
+			['bearerAuth' => []]
 		],
 		requestBody: new OA\RequestBody(
 			required: false,
-			description: 'Obrigatório apenas caso não esteja enviando o token no cabeçalho Authorization.',
+			description: 'Required only when no token is sent in the Authorization header.',
 			content: new OA\JsonContent(
 				required: [
-					'Email',
-					'Senha'
+					'email',
+					'password'
 				],
 				properties: [
 					new OA\Property(
-						property: 'Email',
+						property: 'email',
 						type: 'string',
 						format: 'email',
 						example: 'useremail@gmail.com'
 					),
 					new OA\Property(
-						property: 'Senha',
+						property: 'password',
 						format: 'password',
 						type: 'string',
 						example: 'ss1ff23456ss#'
@@ -312,21 +310,21 @@ class Controller extends CI_Controller
 		responses: [
 			new OA\Response(
 				response: HTTP_OK,
-				description: 'Login realizado com sucesso em qualquer uma das duas formas de autenticação',
+				description: 'Login succeeded using either authentication method',
 				content: new OA\JsonContent(
 					properties: [
 						new OA\Property(
-							property: 'mensagem',
+							property: 'message',
 							type: 'string',
-							example: 'Login realizado'
+							example: 'Login successful'
 						),
 						new OA\Property(
-							property: 'NewToken',
+							property: 'new_token',
 							type: 'string',
 							example: 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJ0b29zdGF...'
 						),
 						new OA\Property(
-							property: 'userID',
+							property: 'user_id',
 							type: 'integer',
 							example: '67'
 						)
@@ -335,53 +333,53 @@ class Controller extends CI_Controller
 			),
 			new OA\Response(
 				response: HTTP_BAD_REQUEST,
-				description: 'Requisição inválida (Campos obrigatórios ausentes quando o token não é fornecido)',
+				description: 'Invalid request (required fields are missing when no token is provided)',
 				content: new OA\JsonContent(
 					properties: [
 						new OA\Property(
-							property: 'mensagem',
+							property: 'message',
 							type: 'string',
 						)
 					],
 					examples: [
 						new OA\Examples(
-							example: 'usuarioNaoEncontrado',
-							summary: 'Usuário não localizado no banco',
-							value: ['mensagem' => 'usuario não encontrado']
+							example: 'userNotFound',
+							summary: 'User was not found in the database',
+							value: ['message' => 'User not found']
 						),
 						new OA\Examples(
-							example: 'preencha os campos email e senha',
-							summary: 'o usuario não preencheu os campos email ou senha',
-							value: ['mensagem' => 'preencha os campos email e senha']
+							example: 'missingCredentials',
+							summary: 'Email and password were not provided',
+							value: ['message' => 'Please enter your email and password']
 						)
 					]
 				)
 			),
 			new OA\Response(
 				response: HTTP_UNAUTHORIZED,
-				description: 'Falha de Autenticação (Credenciais incorretas ou token inválido/expirado)',
+				description: 'Authentication failed (credentials are incorrect or the token is invalid or expired)',
 				content: new OA\JsonContent(
 					properties: [
 						new OA\Property(
-							property: 'mensagem',
+							property: 'message',
 							type: 'string'
 						)
 					],
 					examples: [
 						new OA\Examples(
-							example: 'credenciaisIncorretas',
-							summary: 'E-mail ou senha inválidos',
-							value: ['mensagem' => 'Senha ou email invalidos']
+							example: 'invalidCredentials',
+							summary: 'Email or password is invalid',
+							value: ['message' => 'Invalid email or password']
 						),
 						new OA\Examples(
-							example: 'contaNaoVerificada',
-							summary: 'E-mail ainda não validado',
-							value: ['mensagem' => 'email ainda nao verificado']
+							example: 'accountNotVerified',
+							summary: 'Email has not been verified',
+							value: ['message' => 'Email address has not been verified']
 						),
 						new OA\Examples(
-							example: 'tokenExpirado',
-							summary: 'Token JWT enviado está expirado',
-							value: ['mensagem' => 'Token expirado']
+							example: 'tokenExpired',
+							summary: 'The provided JWT has expired',
+							value: ['message' => 'Token has expired']
 						)
 					]
 				)
@@ -391,103 +389,103 @@ class Controller extends CI_Controller
 
 	public function login()
 	{
-		$json = file_get_contents('php://input'); // Lendo os dados JSON da requisição
-		$dados = json_decode($json, true); // Decodificando o JSON para um array associativo(os valores dos dados do usuário)
+		$json = file_get_contents('php://input');
+		$data = json_decode($json, true);
 
-		$email = trim($dados['Email'] ?? ''); 	//valor do email aí
-		$senhaDigitada = $dados['Senha'] ?? ''; 		//valor da senha aí
-		$invalido = 'Senha ou email invalidos';
-		$validarToken = "";
+		$email = trim($data['email'] ?? '');
+		$enteredPassword = $data['password'] ?? '';
+		$invalidCredentialsMessage = 'Invalid email or password';
+		$validateToken = "";
 
 		$headers = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
-		if ($headers != "") {
+		if ($headers !== '') {
 
 			// Formato esperado: "Bearer <token>"
 			$token = str_replace('Bearer ', '', $headers);
-			$validarToken = $this->validarToken($token);
-			$indice = ["ID" => $validarToken['sub']];
-			$user = $this->Toostao_model->buscar_usuario($indice, "users");
-			if ($user['status'] == false) {
-				return $this->responder(HTTP_BAD_REQUEST, "usuario não encontrado");
+			$decodedToken = $this->validateToken($token);
+			$criteria = ['id' => $decodedToken['sub']];
+			$user = $this->Toostao_model->findUser($criteria, 'users');
+			if ($user['success'] === false) {
+				return $this->respond(HTTP_BAD_REQUEST, 'User not found');
 			}
-			$this->VerificarStatusDaConta($user["StatusDaConta"]);
-			return $this->responder(HTTP_OK, 'Login realizado', ['NewToken' => $this->gerarToken($validarToken['sub']), 'userID' => $validarToken['sub']]);
+			$this->ensureAccountIsActive($user['account_status']);
+			return $this->respond(HTTP_OK, 'Login successful', ['new_token' => $this->generateToken($decodedToken['sub']), 'user_id' => $decodedToken['sub']]);
 		} else {
-			if (empty($dados)) {
-				return $this->responder(HTTP_BAD_REQUEST, 'preencha todos os campos');
+			if (empty($data)) {
+				return $this->respond(HTTP_BAD_REQUEST, 'Please fill in all fields');
 			} else {
-				$userExistence = $this->Toostao_model->verify_users_existence(null, $dados['Email']);
-				if ($userExistence) {
-					$user = $this->Toostao_model->buscar_usuario(["Email" => $email], "users");
-					if ($user['status'] == false) {
-						return $this->responder(HTTP_BAD_REQUEST, "usuario não encontrado");
+				if (empty($email) || empty($enteredPassword)) {
+					return $this->respond(HTTP_BAD_REQUEST, 'Please enter your email and password');
+				}
+				$userExistence = $this->Toostao_model->areUserCredentialsAvailable(null, $data['email']);
+				if (!$userExistence[1]) {
+					$user = $this->Toostao_model->findUser(['email' => $email], 'users');
+					if ($user['success'] === false) {
+						return $this->respond(HTTP_BAD_REQUEST, 'User not found');
 					}
-					$this->VerificarStatusDaConta($user["StatusDaConta"]);
-					if (empty($email) || empty($senhaDigitada)) {
-						return $this->responder(HTTP_BAD_REQUEST, 'preencha os campos email e senha');
-					}
+					$this->ensureAccountIsActive($user['account_status']);
 					if (!$user) {
-						return $this->responder(HTTP_UNAUTHORIZED, $invalido);
+						return $this->respond(HTTP_UNAUTHORIZED, $invalidCredentialsMessage);
 					}
-					if (password_verify($senhaDigitada, $user['senha'])) {
-						return $this->responder(HTTP_OK, 'Login realizado', ['NewToken' => $this->gerarToken($user['ID']), 'userID' => $user['ID']]);
+					if (password_verify($enteredPassword, $user['password_hash'])) {
+						return $this->respond(HTTP_OK, 'Login successful', ['new_token' => $this->generateToken($user['id']), 'user_id' => $user['id']]);
 					} else {
-						return $this->responder(HTTP_UNAUTHORIZED, $invalido);
+						return $this->respond(HTTP_UNAUTHORIZED, $invalidCredentialsMessage);
 					}
 				} else {
-					return $this->responder(HTTP_UNAUTHORIZED, $invalido);
+					return $this->respond(HTTP_UNAUTHORIZED, $invalidCredentialsMessage);
 				}
 			}
 		}
 	}
 
-	public function SoftDeleteAccount()
+	public function requestAccountDeletion()
 	{
-		$dados = $this->reciveDados();
+		$data = $this->receiveRequestData();
 
-		$userDB = $this->Toostao_model->buscar_usuario(["ID" => $dados["userID"]], "users");
-		if ($userDB['status'] == false) {
-			return $this->responder(HTTP_BAD_REQUEST, "usuario não encontrado");
+		$userRecord = $this->Toostao_model->findUser(["id" => $data["user_id"]], "users");
+		if ($userRecord['success'] === false) {
+			return $this->respond(HTTP_BAD_REQUEST, 'User not found');
 		} else {
-			if (password_verify($dados["Senha"], $userDB['senha'])) {
-				$this->VerificarStatusDaConta($userDB["StatusDaConta"]);
+			if (password_verify($data["password"], $userRecord['password_hash'])) {
+				$this->ensureAccountIsActive($userRecord["account_status"]);
 				$token = hash('sha256', bin2hex(random_bytes(32)));
-				$expirationDate  = date('Y-m-d', strtotime('+15 days'));
+				$expirationDate = date('Y-m-d', strtotime('+15 days'));
 
-				$arrayCodigo = array(
-					'userID' =>  $dados["userID"],
+				$tokenData = [
+					'user_id' => $data["user_id"],
 					'token' => $token,
-					'expirationDate'  => $expirationDate
-				);
+					'expiration_date' => $expirationDate
+				];
 
 				$link = LINK_SOFTDELETE . $token;
 
-				$this->Toostao_model->SalvarCodigo($arrayCodigo, 'deleteaccount');
-				$this->Toostao_model->updateStatus(['ID', $dados["userID"]], ['StatusDaConta' => 2], 'users');
-				$subject = "foi voce quem deletou a conta no toostão";
-				$body = "esse email foi enviado a voce porque alguem solicitou que essa conta fosse deletada caso não tenha sido voce entre no link e cancele confirmando sua com sua senha, voce tem quinze dias desde que esse email foi enviado para voce sendo a data limite " . $expirationDate . " apos essa data a conta sera deletada permanentemente: <br>" . $link;
-				$altbody = "esse email foi enviado a voce porque alguem solicitou que essa conta fosse deletada caso não tenha sido voce entre no link e cancele confirmando sua com sua senha, voce tem quinze dias desde que esse email foi enviado para voce sendo a data limite a meia noite do dia " . $expirationDate . " apos essa data a conta sera deletada permanentemente: " . $link;
-				$this->sendEmail($userDB["Email"], $subject, $body, $altbody);
-				return $this->responder(HTTP_OK, "A sua conta foi deletada tendo ate 15 dias para recuperar (sendo deletada a meia noite de " . $expirationDate . ") a partir de agora caso queira cancelar e nao perder a conta para sempre basta entrar no link que foi enviado para o seu email e cancelar confirmando a sua senha");
+				$this->Toostao_model->saveToken($tokenData, 'account_deletion_tokens');
+				$this->Toostao_model->updateLatestStatus(['id', $data["user_id"]], ['account_status' => 2], 'users');
+				$subject = 'Account deletion request';
+				$body = 'We received a request to delete your account. If you did not request this, use the link below to cancel it and confirm with your password. You have 15 days to cancel; the account will be permanently deleted on ' . $expirationDate . ':<br>' . $link;
+				$altbody = 'We received a request to delete your account. If you did not request this, use the link below to cancel it and confirm with your password. You have 15 days to cancel; the account will be permanently deleted on ' . $expirationDate . ': ' . $link;
+				$this->sendEmail($userRecord["email"], $subject, $body, $altbody);
+				return $this->respond(HTTP_OK, 'Your account is scheduled for deletion. You have 15 days to recover it by opening the link sent to your email and confirming your password. The account will be permanently deleted on ' . $expirationDate . '.');
 			} else {
-				return $this->responder(HTTP_UNAUTHORIZED, "Senha invalida");
+				return $this->respond(HTTP_UNAUTHORIZED, 'Invalid password');
 			}
 		}
 	}
 
 	#[OA\POST(
-		path: '/Controller/esqueciSenha',
-		tags: ["Autenticação"],
-		summary: "Solicita a redefinição de senha do usuário",
-		description: "Inicia o fluxo de recuperação de conta. Recebe o e-mail do usuário, gera um token seguro com validade de 1 hora e dispara um e-mail contendo o link direto para a página de redefinição de senha.",
+		path: '/Controller/requestPasswordReset',
+		tags: ["Authentication"],
+		summary: 'Requests a password reset',
+		description: 'Starts the account recovery process. Receives the user email, generates a secure token valid for one hour, and sends an email with a direct link to the password reset page.',
 		requestBody: new OA\RequestBody(
 			required: true,
-			description: 'E-mail cadastrado na conta que deseja recuperar.',
+			description: 'Email address registered to the account to recover.',
 			content: new OA\JsonContent(
-				required: ['Email'],
+				required: ['email'],
 				properties: [
 					new OA\Property(
-						property: 'Email',
+						property: 'email',
 						type: 'string',
 						format: 'email',
 						example: 'viniciusalfinito67@gmail.com'
@@ -498,75 +496,75 @@ class Controller extends CI_Controller
 		responses: [
 			new OA\Response(
 				response: HTTP_OK,
-				description: 'E-mail de recuperação enviado com sucesso',
+				description: 'Password reset email sent successfully',
 				content: new OA\JsonContent(
 					properties: [
 						new OA\Property(
-							property: 'mensagem',
+							property: 'message',
 							type: 'string',
-							example: 'verifique sua caixa de entrada ou ate o spam'
+							example: 'Check your inbox or spam folder.'
 						)
 					]
 				)
 			),
 			new OA\Response(
 				response: HTTP_BAD_REQUEST,
-				description: 'Requisição inválida (Corpo vazio ou campo de e-mail ausente)',
+				description: 'Invalid request (empty body or missing email field)',
 				content: new OA\JsonContent(
 					properties: [
 						new OA\Property(
-							property: 'mensagem',
+							property: 'message',
 							type: 'string',
 							example: ''
 						)
 					],
 					examples: [
 						new OA\Examples(
-							example: 'usuarioNaoEncontrado',
-							summary: 'Usuário não localizado no banco',
-							value: ['mensagem' => 'usuario não encontrado']
+							example: 'userNotFound',
+							summary: 'User was not found in the database',
+							value: ['message' => 'User not found']
 						),
 						new OA\Examples(
-							example: 'preencha os campos corretamente',
-							summary: 'os campos de entrada não foram preenchidos corretamenta',
-							value: ['mensagem' => 'preencha os campos corretamente']
+							example: 'missingFields',
+							summary: 'Required fields were not provided',
+							value: ['message' => 'Please fill in all fields']
 						)
 					]
 				)
 			),
 			new OA\Response(
 				response: HTTP_UNAUTHORIZED,
-				description: 'Não autorizado (E-mail da conta ainda não foi verificado)',
+				description: 'Unauthorized (the account email has not been verified)',
 				content: new OA\JsonContent(
 					properties: [
 						new OA\Property(
-							property: 'mensagem',
+							property: 'message',
 							type: 'string',
-							example: 'email ainda nao verificado'
+							example: 'Email address has not been verified'
 						)
 					]
 				)
 			),
 			new OA\Response(
 				response: HTTP_BAD_GATEWAY,
-				description: 'Falha na comunicação com o provedor de e-mail externo',
+				description: 'Communication with the external email provider failed',
 				content: new OA\JsonContent(
 					properties: [
 						new OA\Property(
-							property: 'mensagem',
+							property: 'message',
 							type: 'string'
 						)
 					],
 					examples: [
 						new OA\Examples(
-							example: 'envioFalhou',
-							summary: 'Erro no envio da mensagem',
-							value: ['mensagem' => 'Message could not be sent.']
+							example: 'emailSendFailed',
+							summary: 'Email delivery failed',
+							value: ['message' => 'Message could not be sent.']
 						),
 						new OA\Examples(
-							example: 'provedorEmail',
-							summary: 'Falha no servidor SMTP/Resend',
-							value: ['mensagem' => 'erro do servidor de email']
+							example: 'emailProviderError',
+							summary: 'SMTP/Resend server failure',
+							value: ['message' => 'Email server error']
 						)
 					]
 				)
@@ -574,94 +572,82 @@ class Controller extends CI_Controller
 		]
 	)]
 
-	public function esqueciSenha()
+	public function requestPasswordReset()
 	{
-		$dados = $this->reciveDados();
-		//1). Recebeu o pedido com o E-mail para enviar o codigo e que o usuario ja tem uma conta
+		$data = $this->receiveRequestData();
 
-		$emailQuery = ["Email" => $dados['Email']];
+		$emailCriteria = ['email' => $data['email']];
 
-		//1.2). verifica se ja existe
-		//procura no banco de dados
-		$VerificarUser = $this->Toostao_model->buscar_usuario($emailQuery, "users");
-		/*if ($VerificarUser['status'] == false) {
-			return $this->responder(HTTP_BAD_REQUEST, "usuario não encontrado");
-		}*/
-		$this->VerificarStatusDaConta($VerificarUser["StatusDaConta"]);
-		//2). Cria um codigo de identificação de 32 digitos
-		$codigo = bin2hex(random_bytes(32));
-
-		//0.1). Salva na tabela changePassword
-		$arrayCodigo = array(
-			'userID' => $VerificarUser["ID"],
-			'token' => hash('sha256', $codigo),
-			'expirationDate'  => date('Y-m-d H:i:s', strtotime('+1 hour'))
-		);
-
-		$this->Toostao_model->SalvarCodigo($arrayCodigo, 'changepassword');
-
-		$link = LINK_RESET_SENHA . $codigo;
-
-		//3). Envia para o E-mail que o usuario informou
-		$subject = "Here is your verifcation code teste2";
-		$body = "teste: clique no link para redefinir sua senha:<br>" . $link;
-		$altbody = 'This is the body in plain text for non-HTML mail clients';
-		$email = $this->sendEmail($dados['Email'], $subject, $body, $altbody);
-		if ($email) {
-			return $this->responder(HTTP_OK, "verifique sua caixa de entrada ou ate o spam");
+		$userRecord = $this->Toostao_model->findUser($emailCriteria, 'users');
+		if ($userRecord['success'] === false) {
+			return $this->respond(HTTP_BAD_REQUEST, 'User not found');
 		}
-		/*
-		4). O usuario informa o codigo
-		5). compara o codigo criado com o que o usuario retornou e se forem iguais o usuario realmente tem aquele email
+		$this->ensureAccountIsActive($userRecord['account_status']);
+		$code = bin2hex(random_bytes(32));
 
-		67). mais para frente adicionar um sistema que conecta com os aplicativos authenticadores
-		*/
+		$tokenData = [
+			'user_id' => $userRecord['id'],
+			'token' => hash('sha256', $code),
+			'expiration_date' => date('Y-m-d H:i:s', strtotime('+1 hour'))
+		];
+
+		$this->Toostao_model->saveToken($tokenData, 'password_reset_tokens');
+
+		$link = LINK_RESET_PASSWORD . $code;
+
+		$subject = 'Password reset instructions';
+		$body = 'Click the link below to reset your password:<br>' . $link;
+		$altbody = 'Click the link below to reset your password: ' . $link;
+		$email = $this->sendEmail($data['email'], $subject, $body, $altbody);
+		if ($email) {
+			return $this->respond(HTTP_OK, 'Check your inbox or spam folder.');
+		}
 	}
 
 	#[OA\POST(
-		path: '/Controller/ResetPassword',
-		tags: ["Autenticação"],
-		summary: "Efetiva a redefinição de senha do usuário",
-		description: "Recebe o token de autorização, o ID do usuário e a nova senha informada na interface web. Valida se os requisitos mínimos de segurança foram atendidos, se o token expirou e se a nova senha difere da anterior antes de atualizar o banco de dados.",
+		path: '/Controller/resetPassword',
+		tags: ["Authentication"],
+		summary: 'Resets the user password',
+		description: 'Receives the authorization token, user ID, and new password from the web interface. Validates password requirements, token expiration, and that the new password differs from the previous password before updating the database.',
 		requestBody: new OA\RequestBody(
 			required: true,
-			description: 'Dados necessários para realizar a troca de senha.',
+			description: 'Information required to reset the password.',
 			content: new OA\JsonContent(
 				required: [
 					'token',
-					'Senha',
-					'Senha2',
-					'userId'
+					'password',
+					'password_confirmation',
+					'user_id'
 				],
 				properties: [
 					new OA\Property(
 						property: 'token',
 						type: 'string',
-						description: 'Token de segurança recebido via e-mail',
-						example: 'MeuToken'
+						description: 'Security token received by email',
+						example: 'ExampleToken'
 					),
 					new OA\Property(
-						property: 'Senha',
+						property: 'password',
 						type: 'string',
 						format: 'password',
 						minLength: 12,
 						maxLength: 100,
-						description: 'Nova senha obedecendo aos critérios de segurança',
-						example: 'MinhaNovaSenha@123'
+						description: 'New password that meets the security requirements',
+						example: 'MyNewPassword@123'
 					),
 					new OA\Property(
-						property: 'Senha2',
+						property: 'password_confirmation',
 						type: 'string',
 						format: 'password',
 						minLength: 12,
 						maxLength: 100,
-						description: 'Confirmação idêntica da nova senha',
-						example: 'MinhaNovaSenha@123'
+						description: 'Confirmation of the new password',
+						example: 'MyNewPassword@123'
 					),
 					new OA\Property(
-						property: 'userId',
-						type: 'string',
-						description: 'Identificador numérico do usuário',
+						property: 'user_id',
+						type: 'integer',
+						description: 'Numeric user identifier',
 						example: '21'
 					)
 				]
@@ -670,97 +656,97 @@ class Controller extends CI_Controller
 		responses: [
 			new OA\Response(
 				response: HTTP_OK,
-				description: 'Senha redefinida com sucesso',
+				description: 'Password reset successfully',
 				content: new OA\JsonContent(
 					properties: [
 						new OA\Property(
-							property: 'mensagem',
+							property: 'message',
 							type: 'string',
-							example: 'senha trocada'
+							example: 'Password changed successfully'
 						)
 					]
 				)
 			),
 			new OA\Response(
 				response: HTTP_BAD_REQUEST,
-				description: 'Requisição inválida por falha nas regras de negócio ou de consistência',
+				description: 'Invalid request due to business rule or consistency validation failure',
 				content: new OA\JsonContent(
 					properties: [
 						new OA\Property(
-							property: 'mensagem',
+							property: 'message',
 							type: 'string'
 						)
 					],
 					examples: [
 						new OA\Examples(
-							example: 'senhasDiferentes',
-							summary: 'Confirmação de senhas falhou',
-							value: ['mensagem' => 'as senhas não batem']
+							example: 'passwordsDoNotMatch',
+							summary: 'Password confirmation failed',
+							value: ['message' => 'Passwords do not match']
 						),
 						new OA\Examples(
-							example: 'senhaIgualAnterior',
-							summary: 'Reutilização de senha antiga',
-							value: ['mensagem' => 'senha igual a anterior']
+							example: 'passwordMatchesCurrent',
+							summary: 'The current password cannot be reused',
+							value: ['message' => 'The new password must differ from the current password']
 						),
 						new OA\Examples(
-							example: 'preencha todos os campos',
-							summary: 'o usuario não preencheu todos os campos corretamente',
-							value: ['mensagem' => 'senha igual a anterior']
+							example: 'missingFields',
+							summary: 'Required fields were not provided',
+							value: ['message' => 'Please fill in all fields']
 						),
 						new OA\Examples(
-							example: 'usuarioNaoEncontrado',
-							summary: 'Usuário não localizado no banco',
-							value: ['mensagem' => 'usuario não encontrado']
+							example: 'userNotFound',
+							summary: 'User was not found in the database',
+							value: ['message' => 'User not found']
 						)
 					]
 				)
 			),
 			new OA\Response(
 				response: HTTP_UNAUTHORIZED,
-				description: 'Não autorizado (Token de redefinição inválido, expirado ou conta não verificada)',
+				description: 'Unauthorized (password reset token is invalid, expired, or the account is unverified)',
 				content: new OA\JsonContent(
 					properties: [
 						new OA\Property(
-							property: 'mensagem',
+							property: 'message',
 							type: 'string'
 						)
 					],
 					examples: [
 						new OA\Examples(
-							example: 'tempoExpirado',
-							summary: 'Token de redefinição expirou',
-							value: ['mensagem' => 'Tempo expirado']
+							example: 'tokenExpired',
+							summary: 'Password reset token expired',
+							value: ['message' => 'Token has expired']
 						),
 						new OA\Examples(
-							example: 'contaNaoVerificada',
-							summary: 'E-mail da conta ainda não validado',
-							value: ['mensagem' => 'email ainda nao verificado']
+							example: 'accountNotVerified',
+							summary: 'Account email has not been verified',
+							value: ['message' => 'Email address has not been verified']
 						)
 					]
 				)
 			),
 			new OA\Response(
 				response: HTTP_UNPROCESSABLE_ENTITY,
-				description: 'Entidade processável (Senha enviada não atende aos requisitos mínimos de segurança)',
+				description: 'Password does not meet the minimum security requirements',
 				content: new OA\JsonContent(
 					properties: [
 						new OA\Property(
-							property: 'mensagem',
+							property: 'message',
 							type: 'string',
-							example: 'senha fraca'
+							example: 'Password is weak or invalid'
 						)
 					]
 				)
 			),
 			new OA\Response(
 				response: HTTP_INTERNAL_SERVER_ERROR,
-				description: 'Erro interno no banco de dados ao tentar persistir a nova senha',
+				description: 'Internal database error while saving the new password',
 				content: new OA\JsonContent(
 					properties: [
 						new OA\Property(
-							property: 'mensagem',
+							property: 'message',
 							type: 'string',
-							example: 'erro ao trocar a senha'
+							example: 'Error updating password'
 						)
 					]
 				)
@@ -768,74 +754,73 @@ class Controller extends CI_Controller
 		]
 	)]
 
-	public function ResetPassword()
+	public function resetPassword()
 	{
 		$json = file_get_contents('php://input');
-		$dados = json_decode($json, true);
-		if (empty($dados["Senha"]) || empty($dados["Senha2"]) || empty($dados["token"]) || empty($dados["userId"])) {
-			return $this->responder(HTTP_BAD_REQUEST, 'preencha todos os campos');
+		$data = json_decode($json, true);
+		if (empty($data['password']) || empty($data['password_confirmation']) || empty($data['token']) || empty($data['user_id'])) {
+			return $this->respond(HTTP_BAD_REQUEST, 'Please fill in all fields');
 		}
-		//bobinobis
 		if (
-			!preg_match(PASSWORD_REQUIRED, $dados["Senha"]) ||
-			strlen($dados["Senha"]) < 12 ||
-			strlen($dados["Senha"]) > 100
+			!preg_match(PASSWORD_REQUIRED, $data["password"]) ||
+			strlen($data["password"]) < 12 ||
+			strlen($data["password"]) > 100
 		) {
-			return $this->responder(HTTP_UNPROCESSABLE_ENTITY, 'senha fraca');
+			return $this->respond(HTTP_UNPROCESSABLE_ENTITY, 'Password is weak or invalid');
 		}
 
-		$Senha = password_hash($dados["Senha"], PASSWORD_DEFAULT);
-		$userId = ["ID" => $dados["userId"]];
-		$codigoUser = $dados["token"];
+		$passwordHash = password_hash($data["password"], PASSWORD_DEFAULT);
+		$userCriteria = ['id' => $data['user_id']];
+		$providedToken = $data["token"];
 
-		$Senhaigual = $this->Toostao_model->buscar_usuario($userId, "users");
-		if ($Senhaigual['status'] == false) {
-			return $this->responder(HTTP_BAD_REQUEST, "usuario não encontrado");
+		$userRecord = $this->Toostao_model->findUser($userCriteria, 'users');
+		if ($userRecord['success'] === false) {
+			return $this->respond(HTTP_BAD_REQUEST, 'User not found');
 		}
 
-		$this->VerificarStatusDaConta($Senhaigual["StatusDaConta"]);
+		$this->ensureAccountIsActive($userRecord["account_status"]);
 
-		$codigoDB = $this->Toostao_model->GetCodigoPassword($Senhaigual["ID"]);
-		$codigohash = hash('sha256', $codigoUser);
+		$storedToken = $this->Toostao_model->getPasswordResetToken($userRecord["id"]);
+		$tokenHash = hash('sha256', $providedToken);
 
-		if (hash_equals($codigoDB, $codigohash)) {
-			if ($dados["Senha"] == $dados["Senha2"]) {
-				if (!password_verify($dados["Senha"], $Senhaigual['senha'])) {
-					$isValid = $this->Toostao_model->verifyIsValidCodigoPassword($Senhaigual["ID"], "changepassword");
-					if ($isValid["isValid"] == 1) {
-						$updatePassword = $this->Toostao_model->updatePassword($Senha, $Senhaigual["Email"]);
+		if ($storedToken !== null && hash_equals($storedToken, $tokenHash)) {
+			if ($data["password"] == $data["password_confirmation"]) {
+				if (!password_verify($data["password"], $userRecord['password_hash'])) {
+					$tokenValidity = $this->Toostao_model->isLatestTokenValid($userRecord['id'], 'password_reset_tokens');
+					if (($tokenValidity['is_valid'] ?? null) == 1) {
+						$updatePassword = $this->Toostao_model->updatePassword($passwordHash, $userRecord["email"]);
 						if ($updatePassword) {
-							$subject = "sobre a sua conta no toostão ltda";
-							$body = "<h1>senha redefinida com sucesso</h1>";
-							$altbody = 'senha redefinida com sucesso';
-							$this->sendEmail($Senhaigual["Email"], $subject, $body, $altbody);
-							$this->Toostao_model->updateStatus(['userID', $Senhaigual["ID"]], ['isValid' => 0], 'changepassword');
-							return $this->responder(HTTP_OK, 'senha trocada');
+							$subject = 'Your password has been reset';
+							$body = '<h1>Your password has been reset successfully</h1>';
+							$altbody = 'Your password has been reset successfully.';
+							$this->sendEmail($userRecord["email"], $subject, $body, $altbody);
+							$this->Toostao_model->updateLatestStatusById(['user_id', $userRecord['id']], ['is_valid' => 0], 'password_reset_tokens');
+							return $this->respond(HTTP_OK, 'Password changed successfully');
 						} else {
-							return $this->responder(HTTP_INTERNAL_SERVER_ERROR, 'erro ao trocar a senha');
+							return $this->respond(HTTP_INTERNAL_SERVER_ERROR, 'Error updating password');
 						}
 					} else {
-						return $this->responder(HTTP_UNAUTHORIZED, 'Tempo expirado');
+						return $this->respond(HTTP_UNAUTHORIZED, 'Token has expired');
 					}
 				} else {
-					return $this->responder(HTTP_BAD_REQUEST, 'senha igual a anterior');
+					return $this->respond(HTTP_BAD_REQUEST, 'The new password must differ from the current password');
 				}
 			} else {
-				return $this->responder(HTTP_BAD_REQUEST, 'as senhas não batem');
+				return $this->respond(HTTP_BAD_REQUEST, 'Passwords do not match');
 			}
 		} else {
-			return $this->responder(HTTP_UNAUTHORIZED, 'Tempo expirado');
+			return $this->respond(HTTP_UNAUTHORIZED, 'Token has expired');
 		}
 	}
 
 	#[OA\POST(
-		path: '/Controller/ValidarEmail',
-		tags: ["Autenticação"],
-		summary: "Ativa a conta do usuário através da validação de e-mail",
-		description: "Recebe o token de ativação enviado originalmente para o e-mail do usuário no momento do cadastro. Se o token foi localizado e válido, altera o status da conta para ativo ('1') no banco de dados e envia um e-mail de confirmação.",
+		path: '/Controller/verifyEmail',
+		tags: ["Authentication"],
+		summary: "Activates the user account by verifying the email address",
+		description: "Receives the activation token originally sent to the user's email address during registration. If the token is valid, activates the account in the database and sends a confirmation email.",
 		requestBody: new OA\RequestBody(
 			required: true,
-			description: 'Token seguro de ativação da conta.',
+			description: 'Secure account activation token.',
 			content: new OA\JsonContent(
 				required: [
 					'token'
@@ -844,7 +829,7 @@ class Controller extends CI_Controller
 					new OA\Property(
 						property: 'token',
 						type: 'string',
-						description: 'Hash SHA-256 gerado automaticamente durante o cadastro do usuário.',
+						description: 'SHA-256 hash generated during user registration.',
 						example: 'b3faa340d2fa8fd8481e22d6f76bdd52430406d5a3f72f7897a105a5d38bd751'
 					)
 				]
@@ -853,50 +838,50 @@ class Controller extends CI_Controller
 		responses: [
 			new OA\Response(
 				response: HTTP_OK,
-				description: 'Conta de usuário ativada e verified com sucesso',
+				description: 'User account activated and verified successfully',
 				content: new OA\JsonContent(
 					properties: [
 						new OA\Property(
-							property: 'mensagem',
+							property: 'message',
 							type: 'string',
-							example: 'conta verificada'
+							example: 'Account verified'
 						)
 					]
 				)
 			),
 			new OA\Response(
 				response: HTTP_BAD_REQUEST,
-				description: 'Requisição inválida (A conta já foi validada anteriormente)',
+				description: 'Invalid request (the account was already verified)',
 				content: new OA\JsonContent(
 					properties: [
 						new OA\Property(
-							property: 'mensagem',
+							property: 'message',
 							type: 'string',
 						)
 					],
 					examples: [
 						new OA\Examples(
-							example: 'preencha todos os campos',
-							summary: 'o usuario não preencheu todos os campos corretamente',
-							value: ['mensagem' => 'senha igual a anterior']
+							example: 'missingFields',
+							summary: 'Required fields were not provided',
+							value: ['message' => 'Please fill in all fields']
 						),
 						new OA\Examples(
-							example: 'usuarioNaoEncontrado',
-							summary: 'Usuário não localizado no banco',
-							value: ['mensagem' => 'usuario não encontrado']
+							example: 'userNotFound',
+							summary: 'User was not found in the database',
+							value: ['message' => 'User not found']
 						)
 					]
 				)
 			),
 			new OA\Response(
 				response: HTTP_UNAUTHORIZED,
-				description: 'Falha de autorização (O token fornecido é inválido, foi malformado ou não existe no banco)',
+				description: 'Authorization failed (the supplied token is invalid, malformed, or not present in the database)',
 				content: new OA\JsonContent(
 					properties: [
 						new OA\Property(
-							property: 'mensagem',
+							property: 'message',
 							type: 'string',
-							example: 'codigo invalido'
+							example: 'Invalid token'
 						)
 					]
 				)
@@ -904,78 +889,66 @@ class Controller extends CI_Controller
 		]
 	)]
 
-	public function ValidarEmail()
+	public function verifyEmail()
 	{
 		$json = file_get_contents('php://input');
-		$dados = json_decode($json, true);
+		$data = json_decode($json, true);
 
-		if (empty($dados["token"])) {
-			return $this->responder(HTTP_BAD_REQUEST, 'preencha todos os campos');
+		if (empty($data["token"])) {
+			return $this->respond(HTTP_BAD_REQUEST, 'Please fill in all fields');
 		}
 
-		$indice = ["StatusDaContaToken" => $dados['token']];
+		$criteria = ['account_status_token' => $data['token']];
 
-		$user = $this->Toostao_model->buscar_usuario($indice, "users");
-		if ($user["status"] == false) {
-			return $this->responder(HTTP_BAD_REQUEST, "usuario não encontrado");
+		$user = $this->Toostao_model->findUser($criteria, 'users');
+		if ($user['success'] === false) {
+			return $this->respond(HTTP_BAD_REQUEST, 'User not found');
 		}
-		if ($user["status"] == false) {
-			$this->responder(HTTP_UNAUTHORIZED, "codigo invalido");
-		} else {
-			if ($user["StatusDaConta"] == 0) {
-				$where = array('ID', $user["ID"]);
-				$update = array('StatusDaConta' => "1");
-
-				if ($user == false) {
-					$this->responder(HTTP_UNAUTHORIZED, "codigo invalido");
-				} else {
-					$this->Toostao_model->updateStatus($where, $update, "users");
-					$subject = "seu email foi verificado";
-					$body = "seu email foi verificado com sucesso";
-					$altbody = 'This is the body in plain text for non-HTML mail clients';
-
-					$this->sendEmail($user['Email'], $subject, $body, $altbody);
-					return $this->responder(HTTP_OK, "conta verificada");
-				}
-			} else {
-				return $this->responder(HTTP_BAD_REQUEST, "a conta ja foi verificada antes");
-			}
+		if ($user['account_status'] == 0) {
+			$this->Toostao_model->updateLatestStatus(['id', $user['id']], ['account_status' => 1], 'users');
+			$subject = 'Your email address has been verified';
+			$body = 'Your email address has been verified successfully.';
+			$altbody = 'Your email address has been verified successfully.';
+			$this->sendEmail($user['email'], $subject, $body, $altbody);
+			return $this->respond(HTTP_OK, 'Account verified');
 		}
+
+		return $this->respond(HTTP_BAD_REQUEST, 'The account has already been verified');
 	}
 
-	public function CancelSoftDelete()
+	public function cancelAccountDeletion()
 	{
-		$dados = $this->reciveDados();
-		$userDB = $this->Toostao_model->buscar_usuario(["ID" => $dados["userID"]], "users");
-		if ($userDB['status'] == false) {
-			return $this->responder(HTTP_BAD_REQUEST, "usuario não encontrado");
+		$data = $this->receiveRequestData();
+		$userRecord = $this->Toostao_model->findUser(['id' => $data['user_id']], 'users');
+		if ($userRecord['success'] === false) {
+			return $this->respond(HTTP_BAD_REQUEST, 'User not found');
 		} else {
-			if (password_verify($dados["Senha"], $userDB['senha'])) {
-				$isValid = $this->Toostao_model->verifyIsValidCodigoPassword($dados["userID"], "deleteaccount");
-				if ($isValid["isValid"] == 1) {
-					$this->Toostao_model->updateStatus2(['userID', $dados["userID"]], ['isValid' => 0], 'deleteaccount');
-					$this->Toostao_model->updateStatus(['ID', $dados["userID"]], ['StatusDaConta' => 1], 'users');
-					return $this->responder(HTTP_OK, "conta recuperada com sucesso");
+			if (password_verify($data['password'], $userRecord['password_hash'])) {
+				$tokenValidity = $this->Toostao_model->isLatestTokenValid($data['user_id'], 'account_deletion_tokens');
+				if (($tokenValidity['is_valid'] ?? null) == 1) {
+					$this->Toostao_model->updateLatestStatusById(['user_id', $data['user_id']], ['is_valid' => 0], 'account_deletion_tokens');
+					$this->Toostao_model->updateLatestStatus(['id', $data['user_id']], ['account_status' => 1], 'users');
+					return $this->respond(HTTP_OK, "Account restored successfully");
 				} else {
-					$this->responder(HTTP_CONFLICT, "Esta conta não esta deletada para ser recuperada");
+					return $this->respond(HTTP_CONFLICT, 'This account is not pending deletion.');
 				}
 			} else {
-				return $this->responder(HTTP_UNAUTHORIZED, "Senha invalida");
+				return $this->respond(HTTP_UNAUTHORIZED, 'Invalid password');
 			}
 		}
 	}
 
 	#[OA\Get(
-		path: '/Controller/viewValidarEmail',
+		path: '/Controller/viewVerifyEmail',
 		tags: ["Interface (Views)"],
-		summary: "Renderiza a página visual de validação de e-mail",
-		description: "OA acessado quando o usuário clica no link de ativação enviado para o e-mail dele. Captura o token via parâmetro de URL e exibe a tela onde ele poderá confirmar a ativação da conta.",
+		summary: "Renders the email verification page",
+		description: "Opened when the user clicks the activation link sent by email. Reads the token from the URL and displays the page used to verify the account.",
 		parameters: [
 			new OA\Parameter(
 				name: 'token',
 				in: 'query',
 				required: true,
-				description: 'Token de validação enviado originalmente por e-mail.',
+				description: 'Verification token originally sent by email.',
 				schema: new OA\Schema(
 					type: 'string',
 					example: 'b3faa340d2fa8fd8481e22d6f...'
@@ -985,36 +958,36 @@ class Controller extends CI_Controller
 		responses: [
 			new OA\Response(
 				response: HTTP_OK,
-				description: 'Página HTML carregada com sucesso.'
+				description: 'HTML page loaded successfully.'
 			)
 		]
 	)]
 
-	public function viewValidarEmail()
+	public function viewVerifyEmail()
 	{
 		$token = $this->input->get('token');
 		if (empty($token)) {
 			exit;
 		}
 		http_response_code(HTTP_OK);
-		return $this->load->view('ValidarEmail_view', ['token' => $token]);
+		return $this->load->view('VerifyEmail_view', ['token' => $token]);
 	}
 
-	public function viewCancelSoftDelete()
+	public function viewCancelAccountDeletion()
 	{
 		$token = $this->input->get('token');
-		$userId = $this->Toostao_model->getUserIdByTokenHash($token, "deleteaccount");
-		if ($userId) {
+		$user_id = $this->Toostao_model->getUserIdByTokenHash($token, "account_deletion_tokens");
+		if ($user_id) {
 			http_response_code(HTTP_OK);
-			return $this->load->view('CancelSoftDelete_view', ['token' => $token, 'userId' => $userId]);
+			return $this->load->view('CancelSoftDelete_view', ['token' => $token, 'user_id' => $user_id]);
 		}
 		return $this->load->view(
-			'erro_view',
+			'error_view',
 			[
-				'title' => "Erro ao cancelar o delete da conta",
-				'title2' => "Não foi possível cancelar o delete da conta",
-				'paragrafo' => "Ocorreu um erro inesperado ao processar sua solicitação. Verifique os dados informados e tente novamente.",
-				'errorCode' => "ERRO_CANCELSOFTDELETE"
+				'title' => 'Account deletion cancellation failed',
+				'title2' => 'Could not cancel account deletion',
+				'paragraph' => 'An unexpected error occurred while processing your request. Check the information provided and try again.',
+				'errorCode' => 'ACCOUNT_DELETION_CANCELLATION_ERROR'
 			]
 		);
 	}
@@ -1022,24 +995,24 @@ class Controller extends CI_Controller
 	#[OA\Get(
 		path: '/Controller/viewResetPassword',
 		tags: ["Interface (Views)"],
-		summary: "Renderiza a página visual de redefinição de senha",
-		description: "OA acessado pelo link de recuperação enviado ao e-mail. O método busca o ID do usuário associado ao token no banco de dados. Caso o token seja válido, renderiza o formulário de alteração de senha; caso contrário, exibe uma interface de erro.",
+		summary: 'Renders the password reset page',
+		description: 'Opened from the password reset link sent by email. Finds the user ID associated with the token and renders the password reset form if the token is valid; otherwise, displays an error page.',
 		parameters: [
 			new OA\Parameter(
 				name: 'token',
 				in: 'query',
 				required: true,
-				description: 'Token de recuperação de senha gerado temporariamente.',
+				description: 'Temporary password reset token.',
 				schema: new OA\Schema(
 					type: 'string',
-					example: 'MeuToken'
+					example: 'ExampleToken'
 				),
 			)
 		],
 		responses: [
 			new OA\Response(
 				response: HTTP_OK,
-				description: 'Página HTML do formulário de nova senha ou página de erro carregada com sucesso.'
+				description: 'HTML page for the password reset form or error page loaded successfully.'
 			)
 		]
 	)]
@@ -1047,86 +1020,81 @@ class Controller extends CI_Controller
 	public function viewResetPassword()
 	{
 		$token = $this->input->get('token');
-		$userId = $this->Toostao_model->getUserIdByTokenHash(hash('sha256', $token), "changepassword");
-		if ($userId) {
+		$user_id = $this->Toostao_model->getUserIdByTokenHash(hash('sha256', $token), "password_reset_tokens");
+		if ($user_id) {
 			http_response_code(HTTP_OK);
-			return $this->load->view('resetPassword_view', ['token' => $token, 'userId' => $userId]);
+			return $this->load->view('resetPassword_view', ['token' => $token, 'user_id' => $user_id]);
 		}
 		http_response_code(HTTP_BAD_REQUEST);
 		return $this->load->view(
-			'erro_view',
+			'error_view',
 			[
-				'title' => "Erro ao Trocar a senha",
-				'title2' => "Não foi possível trocar a senha da conta",
-				'paragrafo' => "Ocorreu um erro inesperado ao processar sua solicitação. Verifique os dados informados e tente novamente.",
-				'errorCode' => "ERRO_CANCELSOFTDELETE"
+				'title' => 'Password reset failed',
+				'title2' => 'Could not reset the account password',
+				'paragraph' => 'An unexpected error occurred while processing your request. Check the information provided and try again.',
+				'errorCode' => 'PASSWORD_RESET_ERROR'
 			]
 		);
 	}
 
-	public function DailyAccountDelete()
+	public function deleteExpiredAccounts()
 	{
-		$dados = $this->reciveDados();
-		if ($dados["DELETE_PASSWORD"] == DELETE_PASSWORD) {
-			$deletadas = $this->Toostao_model->MassiveDelete();
-		}else{
-			return $this->responder(HTTP_UNAUTHORIZED, "Senha Incorreta");
+		$data = $this->receiveRequestData();
+		if ($data['DELETE_PASSWORD'] == DELETE_PASSWORD) {
+			$deletedAccounts = $this->Toostao_model->deleteExpiredAccounts();
+		} else {
+			return $this->respond(HTTP_UNAUTHORIZED, 'Incorrect password');
 		}
-		return $this->responder(HTTP_OK, "contas softDeletadas a 15 dias deletadas", ["QtdContasDeletadas" => $deletadas["qtd"]]);
+		return $this->respond(HTTP_OK, 'Accounts pending deletion for at least 15 days have been deleted.', ['deleted_account_count' => $deletedAccounts['count']]);
 	}
 
-	////////////////////////////////////
-	/*Private function (Funcionam)*/
-	////////////////////////////////////
-
-	private function reciveDados()
+	private function receiveRequestData()
 	{
 		$json = file_get_contents('php://input');
-		$dados = json_decode($json, true);
-		if (empty($dados)) {
-			$this->responder(HTTP_BAD_REQUEST, 'preencha todos os campos');
+		$data = json_decode($json, true);
+		if (empty($data)) {
+			$this->respond(HTTP_BAD_REQUEST, 'Please fill in all fields');
 			exit;
 		}
-		return $dados;
+		return $data;
 	}
 
-	private function responder(int $status, string $mensagem, array $extra = [])
+	private function respond(int $status, string $message, array $extra = [])
 	{
-		//Ropopinpim. Author: Kennedy Roberto
 		header('Content-Type: application/json');
 		http_response_code($status);
-		echo json_encode(array_merge(['mensagem' => $mensagem], $extra));
+		echo json_encode(array_merge(['message' => $message], $extra));
 	}
 
-	private function validarToken(string $token)
+	private function validateToken(string $token)
 	{
 		try {
 			$decoded = (array) JWT::decode($token, new Key(JWT_SECRET, 'HS256'));
 			return $decoded;
 		} catch (ExpiredException $e) {
-			$this->responder(HTTP_UNAUTHORIZED, "Token expirado");
+			$this->respond(HTTP_UNAUTHORIZED, 'Token has expired');
 			exit;
 		} catch (\Exception $e) {
-			$this->responder(HTTP_UNAUTHORIZED, "Token invalido");
+			$this->respond(HTTP_UNAUTHORIZED, 'Invalid token');
 			exit;
 		}
 	}
 
-	private function gerarToken(string $userID)
+	private function generateToken(string $user_id)
 	{
 		$issuedAt = time();
-		$expira = $issuedAt + (60 * (60 * (2 * 24))); // 2 dias
+		$expiresAt = $issuedAt + (60 * (60 * (2 * 24)));
 
 		$payload = [
-			'iss' => 'toostao.com.br', 	// emissor
-			'iat' => $issuedAt,       	// criado em
-			'exp' => $expira,          	// expira em
-			'sub' => $userID,      		// id do usuário
+			'iss' => 'toostao.com.br',
+			'iat' => $issuedAt,
+			'exp' => $expiresAt,
+			'sub' => $user_id,
 		];
 
-		$novoToken = JWT::encode($payload, JWT_SECRET, 'HS256');
+		$newToken = JWT::encode($payload, JWT_SECRET, 'HS256');
 
-		return $novoToken;
+		return $newToken;
 	}
 
 	private function sendEmail(string $email, string $subject, string $body, string $altbody)
@@ -1142,18 +1110,18 @@ class Controller extends CI_Controller
 			]);
 			return [true, $result];
 		} catch (Exception $e) {
-			$erro = [htmlspecialchars($e->getMessage())];
-			return $this->responder(HTTP_BAD_GATEWAY, "Nao foi possivel enviar o email", $erro);
+			$error = [htmlspecialchars($e->getMessage())];
+			return $this->respond(HTTP_BAD_GATEWAY, 'Could not send the email', $error);
 		}
 	}
 
-	private function VerificarStatusDaConta(string $StatusDaConta)
+	private function ensureAccountIsActive(string $account_status)
 	{
-		if ($StatusDaConta == 0) {
-			$this->responder(HTTP_UNAUTHORIZED, "email ainda nao verificado");
+		if ($account_status == 0) {
+			$this->respond(HTTP_UNAUTHORIZED, "Email address has not been verified");
 			exit;
-		} else if ($StatusDaConta == 2) {
-			$this->responder(HTTP_UNAUTHORIZED, "conta deletada impossivel proseguir");
+		} else if ($account_status == 2) {
+			$this->respond(HTTP_UNAUTHORIZED, 'This account has been deleted and cannot continue.');
 			exit;
 		} else {
 			return true;
