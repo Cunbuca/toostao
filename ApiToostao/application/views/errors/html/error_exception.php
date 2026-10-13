@@ -1,4 +1,5 @@
 <?php
+ /* Original CodeIgniter template
 defined('BASEPATH') OR exit('No direct script access allowed');
 ?>
 
@@ -30,3 +31,30 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 <?php endif ?>
 
 </div>
+*/
+defined('BASEPATH') OR exit('No direct script access allowed');
+
+if (ENVIRONMENT === 'testing' || !is_cli()) {
+    header('Content-Type: application/json; charset=utf-8');
+    http_response_code(500); // Set the HTTP error status.
+
+    echo json_encode([
+        'status'    => false,
+        'type'      => 'Uncaught Exception',
+        'exception' => get_class($exception),
+        'message'   => $exception->getMessage(),
+        'filename'  => $exception->getFile(),
+        'line'      => $exception->getLine(),
+        'backtrace' => array_map(function($trace) {
+            return [
+                'file'     => isset($trace['file']) ? $trace['file'] : 'internal',
+                'line'     => isset($trace['line']) ? $trace['line'] : 0,
+                'function' => isset($trace['function']) ? $trace['function'] : 'unknown'
+            ];
+        }, $exception->getTrace())
+    ], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
+    
+    exit(1); // Stop execution because an uncaught exception has occurred.
+} else {
+    echo "Uncaught Exception: " . $exception->getMessage() . " in " . $exception->getFile() . " on line " . $exception->getLine() . "\n";
+}

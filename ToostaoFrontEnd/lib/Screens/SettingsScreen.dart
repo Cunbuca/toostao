@@ -100,7 +100,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   const SizedBox(width: 12),
                                   Expanded(
                                     child: Text(
-                                      banco['nome'] ?? 'Banco conectado',
+                                      banco['name'] ?? 'Banco conectado',
                                       style: AppTextStyles.text1,
                                     ),
                                   ),
@@ -166,7 +166,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               Text(
                 'Trabalho de Conclusão de Curso.',
                 style: AppTextStyles.text1.copyWith(
-                  color: ColorWhite.withOpacity(0.7),
+                  color: ColorWhite.withValues(alpha: 0.7),
                 ),
               ),
             ],
@@ -188,6 +188,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     required VoidCallback onTap,
     Color? corIcone,
     Color? corTexto,
+    Color? corSeta,
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -207,7 +208,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
               ),
-              Icon(Icons.chevron_right, color: ColorWhite.withOpacity(0.5)),
+              Icon(Icons.chevron_right, color: corSeta ?? ColorWhite.withValues(alpha: 0.5)),
             ],
           ),
         ),
@@ -256,6 +257,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             icone: Icons.logout,
             titulo: 'Sair da conta',
             onTap: _sairDaConta,
+            corSeta: Colors.redAccent,
             corIcone: Colors.redAccent,
             corTexto: Colors.redAccent,
           ),

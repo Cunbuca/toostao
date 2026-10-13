@@ -97,7 +97,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 child: LinearProgressIndicator(
                                   value: percentualUsado,
                                   minHeight: 6,
-                                  backgroundColor: ColorWhite.withOpacity(0.15),
+                                  backgroundColor: ColorWhite.withValues(alpha: 0.15),
                                   color: ColorWhite,
                                 ),
                               ),
@@ -105,12 +105,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               Text(
                                 'Usado: R\$ ${usado.toStringAsFixed(2)}  •  Disponível: R\$ ${disponivel.toStringAsFixed(2)}',
                                 style: AppTextStyles.text1
-                                    .copyWith(color: ColorWhite.withOpacity(0.7)),
+                                    .copyWith(color: ColorWhite.withValues(alpha: 0.7)),
                               ),
                               Text(
                                 'Limite total: R\$ ${limite.toStringAsFixed(2)}',
                                 style: AppTextStyles.text1
-                                    .copyWith(color: ColorWhite.withOpacity(0.7)),
+                                    .copyWith(color: ColorWhite.withValues(alpha: 0.7)),
                               ),
                             ],
                           ),
@@ -175,7 +175,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     banco['logoUrl'],
                                     width: 32,
                                     height: 32,
-                                    errorBuilder: (_, __, ___) => Icon(
+                                    errorBuilder: (_, _, _) => Icon(
                                       Icons.account_balance,
                                       color: ColorWhite,
                                     ),
@@ -186,7 +186,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Text(
-                                  banco['nome'] ?? 'Banco conectado',
+                                  banco['name'] ?? 'Banco conectado',
                                   style: AppTextStyles.text1,
                                 ),
                               ),
@@ -226,7 +226,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   Text(
                     'Soma de todas as transações de crédito (entradas) do mês atual, em todas as contas conectadas.',
                     style: AppTextStyles.text1
-                        .copyWith(color: ColorWhite.withOpacity(0.6), fontSize: 12),
+                        .copyWith(color: ColorWhite.withValues(alpha: 0.6), fontSize: 12),
                   ),
                   const SizedBox(height: 16),
                   if (snapshot.connectionState == ConnectionState.waiting)
@@ -370,9 +370,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   height: 110,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: ColorWhite.withOpacity(0.06),
+                    color: ColorWhite.withValues(alpha: 0.06),
                     border: Border.all(
-                      color: ColorWhite.withOpacity(0.25),
+                      color: ColorWhite.withValues(alpha: 0.25),
                       width: 1.2,
                     ),
                       image: imagem != null
@@ -388,7 +388,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ? Icon(
                           Icons.person_outline,
                           size: 44,
-                          color: ColorWhite.withOpacity(0.6),
+                          color: ColorWhite.withValues(alpha: 0.6),
                         )
                       : null,
                 ),
@@ -405,7 +405,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     Text(usuario.isEmpty ? 'Nome de usuário' : usuario,
                         style: AppTextStyles.subtitle2),
                     const SizedBox(width: 4),
-                    Icon(Icons.chevron_right, color: ColorWhite.withOpacity(0.6)),
+                    Icon(Icons.chevron_right, color: ColorWhite.withValues(alpha: 0.6)),
                   ],
                 ),
               ),
@@ -413,14 +413,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
               Row(
                 children: [
-                  Expanded(child: Divider(color: ColorWhite.withOpacity(0.3))),
+                  Expanded(child: Divider(color: ColorWhite.withValues(alpha: 0.3))),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     child: Text('Conta vinculada ao banco',
                         style: GoogleFonts.poppins(
-                            color: ColorWhite.withOpacity(0.6), fontSize: 12)),
+                            color: ColorWhite.withValues(alpha: 0.6), fontSize: 12)),
                   ),
-                  Expanded(child: Divider(color: ColorWhite.withOpacity(0.3))),
+                  Expanded(child: Divider(color: ColorWhite.withValues(alpha: 0.3))),
                 ],
               ),
 
@@ -497,11 +497,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 tintOpacity: 0.15,
                 child: Row(
                   children: [
-                    Icon(Icons.help_outline, color: ColorWhite.withOpacity(0.7)),
+                    Icon(Icons.help_outline, color: ColorWhite.withValues(alpha: 0.7)),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text('Central de ajuda',
-                          style: AppTextStyles.text1.copyWith(color: ColorWhite.withOpacity(0.7))),
+                          style: AppTextStyles.text1.copyWith(color: ColorWhite.withValues(alpha: 0.7))),
                     ),
                   ],
                 ),
@@ -520,14 +520,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: ColorWhite.withOpacity(0.15),
+                      color: ColorWhite.withValues(alpha: 0.15),
                     ),
                   ),
                   child: Center(
                     child: Text(
                       'Desconectar conta',
                       style: GoogleFonts.poppins(
-                        color: ColorWhite.withOpacity(0.3),
+                        color: ColorWhite.withValues(alpha: 0.3),
                         fontSize: 13,
                       ),
                     ),

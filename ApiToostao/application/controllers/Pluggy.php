@@ -4,72 +4,64 @@ class Pluggy extends MY_Controller
     public function __construct()
     {
         parent::__construct();
-
-        header("Access-Control-Allow-Origin: *");
-        header("Access-Control-Allow-Headers: Content-Type");
-        header("Access-Control-Allow-Methods: GET, POST, OPTIONS");
-
-        if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-            exit;
-        }
         $this->load->library('PluggyService');
         $this->load->model('Toostao_model');
         $this->load->database();
     }
-    public function desconectarBanco()
+    public function disconnectBank()
     {
-        $usuario = $this->validarToken();
+        $userToken = $this->validarToken();
 
-        if ($usuario == null) {
+        if ($userToken == null) {
             http_response_code(401);
-            echo json_encode(["status" => false, "mensagem" => "Usuário não autenticado"]);
+            echo json_encode(["status" => false, "message" => "User is not authenticated"]);
             return;
         }
 
-        $userId = $usuario->sub;
+        $userId = $userToken->sub;
 
         $json = file_get_contents("php://input");
         $data = json_decode($json, true);
 
         if (!isset($data['itemId'])) {
             http_response_code(400);
-            echo json_encode(["status" => false, "mensagem" => "itemId é obrigatório"]);
+            echo json_encode(["status" => false, "message" => "itemId is required"]);
             return;
         }
 
-        // where duplo garante que só apaga se o banco for do próprio usuário
+        // Both conditions ensure that users can only delete their own connections.
         $this->db->where('user_id', $userId);
         $this->db->where('item_id', $data['itemId']);
-        $this->db->delete('conexoes_pluggy');
+        $this->db->delete('pluggy_connections');
 
         header('Content-Type: application/json');
         echo json_encode([
             "status" => true,
-            "removido" => $this->db->affected_rows() > 0
+            "removed" => $this->db->affected_rows() > 0
         ]);
     }
 
     public function status($itemId = null)
     {
-        $usuario = $this->validarToken();
+        $userToken = $this->validarToken();
 
-        if ($usuario == null) {
+        if ($userToken == null) {
             http_response_code(401);
-            echo json_encode(["status" => false, "mensagem" => "Usuário não autenticado"]);
+            echo json_encode(["status" => false, "message" => "User is not authenticated"]);
             return;
         }
 
         if (!$itemId) {
             http_response_code(400);
-            echo json_encode(["status" => false, "mensagem" => "itemId é obrigatório"]);
+            echo json_encode(["status" => false, "message" => "itemId is required"]);
             return;
         }
 
         try {
-            $item = $this->pluggyservice->verificarItem($itemId);
+            $item = $this->pluggyservice->getItemById($itemId);
         } catch (Exception $e) {
             http_response_code(502);
-            echo json_encode(["status" => false, "mensagem" => $e->getMessage()]);
+            echo json_encode(["status" => false, "message" => $e->getMessage()]);
             return;
         }
 
@@ -77,36 +69,36 @@ class Pluggy extends MY_Controller
         echo json_encode(["status" => true, "item" => $item]);
     }
 
-    public function bancosVinculados()
+    public function getConnectedBanks()
     {
-        $usuario = $this->validarToken();
+        $userToken = $this->validarToken();
 
-        if ($usuario == null) {
+        if ($userToken == null) {
             http_response_code(401);
-            echo json_encode(["status" => false, "mensagem" => "Usuário não autenticado"]);
+            echo json_encode(["status" => false, "message" => "User is not authenticated"]);
             return;
         }
 
-        $userId = $usuario->sub;
+        $userId = $userToken->sub;
 
         $this->db->where('user_id', $userId);
-        $conexoes = $this->db->get('conexoes_pluggy')->result();
+        $connections = $this->db->get('pluggy_connections')->result();
 
-        $bancos = [];
+        $banks = [];
 
-        foreach ($conexoes as $conexao) {
+        foreach ($connections as $connection) {
             try {
-                $item = $this->pluggyservice->verificarItem($conexao->item_id);
+                $item = $this->pluggyservice->getItemById($connection->item_id);
             } catch (Exception $e) {
-                // se um banco falhar ao consultar, não derruba os outros
+                // If a bank lookup fails, continue processing the others
                 continue;
             }
 
             $connector = $item['connector'] ?? [];
 
-            $bancos[] = [
-                "itemId" => $conexao->item_id,
-                "nome" => $connector['name'] ?? 'Banco conectado',
+            $banks[] = [
+                "itemId" => $connection->item_id,
+                "name" => $connector['name'] ?? 'Connected bank',
                 "logoUrl" => $connector['imageUrl'] ?? null,
                 "status" => $item['status'] ?? null,
             ];
@@ -115,51 +107,44 @@ class Pluggy extends MY_Controller
         header('Content-Type: application/json');
         echo json_encode([
             "status" => true,
-            "bancos" => $bancos
+            "banks" => $banks
         ]);
     }
 
     public function connectToken()
     {
-        $usuario = $this->validarToken();
+        $userToken = $this->validarToken();
 
-        if ($usuario == null) {
-
+        if ($userToken == null) {
             http_response_code(401);
-
-            echo json_encode([
-                "status" => false,
-                "mensagem" => "Usuário não autenticado"
-            ]);
-
+            echo json_encode(["status" => false, "message" => "User is not authenticated"]);
             return;
         }
 
-
-        $userId = $usuario->sub;
-
-
-        $token = $this->pluggyservice->gerarConnectToken($userId);
-
+        try {
+            $token = $this->pluggyservice->generateConnectToken($userToken->sub);
+        } catch (Exception $e) {
+            http_response_code(502);
+            header('Content-Type: application/json');
+            echo json_encode(["status" => false, "message" => $e->getMessage()]);
+            return;
+        }
 
         header('Content-Type: application/json');
-
-        echo json_encode([
-            "connectToken" => trim($token)
-        ]);
+        echo json_encode(["connectToken" => trim($token)]);
     }
 
     public function saveItem()
     {
-        $usuario = $this->validarToken();
+        $userToken = $this->validarToken();
 
-        if ($usuario == null) {
+        if ($userToken == null) {
 
             http_response_code(401);
 
             echo json_encode([
                 "status" => false,
-                "mensagem" => "Usuário não autenticado"
+                "message" => "User is not authenticated"
             ]);
 
             return;
@@ -177,87 +162,95 @@ class Pluggy extends MY_Controller
 
             echo json_encode([
                 "status" => false,
-                "mensagem" => "Item inválido"
+                "message" => "Invalid item"
             ]);
 
             return;
         }
 
 
-        $userId = $usuario->sub;
+        $userId = $userToken->sub;
 
         $itemId = $data['item']['id'];
 
 
-        $this->Toostao_model->salvarItemPluggy(
-            $userId,
-            $itemId
-        );
+        // Does not insert again when the bank (item_id) is already saved
+        // (pluggy_connections has a UNIQUE KEY on item_id).
+        $saved = $this->Toostao_model->salvarItemPluggy($userId, $itemId);
 
+        if (!$saved) {
+            http_response_code(500);
+            echo json_encode([
+                "status" => false,
+                "message" => "Error saving the bank connection"
+            ]);
+            return;
+        }
 
         echo json_encode([
+            "status" => true,
             "success" => true
         ]);
     }
-    public function contas()
+    public function accounts()
     {
-        $usuario = $this->validarToken();
+        $userToken = $this->validarToken();
 
-        if ($usuario == null) {
+        if ($userToken == null) {
             http_response_code(401);
             echo json_encode([
                 "status" => false,
-                "mensagem" => "Usuário não autenticado"
+                "message" => "User is not authenticated"
             ]);
             return;
         }
 
-        $userId = $usuario->sub;
+        $userId = $userToken->sub;
 
-        // busca TODAS as conexões salvas desse usuário (pode ter mais de um banco)
+        // Get all saved connections for this user (they may have multiple banks)
         $this->db->where('user_id', $userId);
-        $conexoes = $this->db->get('conexoes_pluggy')->result();
+        $connections = $this->db->get('pluggy_connections')->result();
 
-        if (empty($conexoes)) {
+        if (empty($connections)) {
             http_response_code(404);
             echo json_encode([
                 "status" => false,
-                "mensagem" => "Nenhuma conexão encontrada para este usuário"
+                "message" => "No connections were found for this user"
             ]);
             return;
         }
 
-        $todasContas = [];
+        $allAccounts = [];
 
-        foreach ($conexoes as $conexao) {
+        foreach ($connections as $connection) {
             try {
-                $resultado = $this->pluggyservice->buscarContas($conexao->item_id);
+                $accountsResult = $this->pluggyservice->getAccounts($connection->item_id);
             } catch (Exception $e) {
-                // se um banco falhar, não derruba os outros — só pula esse
+                // If a bank lookup fails, continue processing the other banks
                 continue;
             }
 
-            foreach (($resultado['results'] ?? []) as $conta) {
-                $conta['itemId'] = $conexao->item_id;
-                $todasContas[] = $conta;
+            foreach (($accountsResult['results'] ?? []) as $account) {
+                $account['itemId'] = $connection->item_id;
+                $allAccounts[] = $account;
             }
         }
 
         header('Content-Type: application/json');
         echo json_encode([
             "status" => true,
-            "contas" => $todasContas
+            "accounts" => $allAccounts
         ]);
     }
-    public function transacoes($accountId = null)
+    public function transactions($accountId = null)
     {
-        $usuario = $this->validarToken();
+        $userToken = $this->validarToken();
 
-        if ($usuario == null) {
+        if ($userToken == null) {
             http_response_code(401);
             echo json_encode([
                 "status" => false,
-                "mensagem" => "Usuário não autenticado"
+                "message" => "User is not authenticated"
             ]);
             return;
         }
@@ -266,18 +259,18 @@ class Pluggy extends MY_Controller
             http_response_code(400);
             echo json_encode([
                 "status" => false,
-                "mensagem" => "accountId é obrigatório"
+                "message" => "accountId is required"
             ]);
             return;
         }
 
         try {
-            $transacoes = $this->pluggyservice->buscarTransacoes($accountId);
+            $transactions = $this->pluggyservice->getTransactions($accountId);
         } catch (Exception $e) {
             http_response_code(502);
             echo json_encode([
                 "status" => false,
-                "mensagem" => $e->getMessage()
+                "message" => $e->getMessage()
             ]);
             return;
         }
@@ -285,7 +278,7 @@ class Pluggy extends MY_Controller
         header('Content-Type: application/json');
         echo json_encode([
             "status" => true,
-            "transacoes" => $transacoes['results'] ?? []
+            "transactions" => $transactions['results'] ?? []
         ]);
     }
 }

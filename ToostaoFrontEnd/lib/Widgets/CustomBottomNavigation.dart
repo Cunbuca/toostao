@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../Constants/Colors.dart';
-import '../Constants/TextStyles.dart';
+import 'package:rive_animated_icon/rive_animated_icon.dart';
+import 'RiveNavIcon.dart';
 
 class CustomBottomNavigation extends StatelessWidget {
 
@@ -17,6 +17,7 @@ class CustomBottomNavigation extends StatelessWidget {
 
     required String text,
     required int index,
+    required RiveIcon riveIcon,
 
   }) {
 
@@ -57,6 +58,17 @@ class CustomBottomNavigation extends StatelessWidget {
 
               ),
 
+              const SizedBox(height: 6),
+
+              RiveNavIcon(
+                riveIcon: riveIcon,
+                selected: selected,
+                width: 24,
+                height: 24,
+                color: Colors.black,
+                strokeWidth: 3,
+              ),
+
             ],
 
           ),
@@ -83,16 +95,19 @@ class CustomBottomNavigation extends StatelessWidget {
             _buildItem(
               text: "Análise\nde renda",
               index: 0,
+              riveIcon: RiveIcon.search,
             ),
 
             _buildItem(
               text: "Menu\nPrincipal",
               index: 1,
+              riveIcon: RiveIcon.home2,
             ),
 
             _buildItem(
               text: "Ritmo\nde gastos",
               index: 2,
+              riveIcon: RiveIcon.sound,
             ),
 
           ],

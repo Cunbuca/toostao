@@ -1,0 +1,13 @@
+
+.env
+**/.env
+vendor/
+**/vendor/
+*.zip
+*.rar
+build/
+.dart_tool/
+
+*.http
+debug.txt
+**/test/teste-pluggy.html

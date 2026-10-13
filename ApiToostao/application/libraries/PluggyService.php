@@ -1,25 +1,25 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
+define('CLIENT_SECRET', $_ENV['CLIENT_SECRET']);
+define('CLIENT_ID', $_ENV['CLIENT_ID']);
+
 class PluggyService
 {
     private $baseUrl;
     private $clientId;
     private $clientSecret;
     private $accessToken;
-    public function verificarItem($itemId)
-    {
-        return $this->request('GET', '/items/' . $itemId);
-    }
 
     public function __construct()
     {
         $this->baseUrl = 'https://api.pluggy.ai';
-        $this->clientId = getenv('CLIENT_ID');
-        $this->clientSecret = getenv('CLIENT_SECRET');
+
+        $this->clientId = CLIENT_ID;
+        $this->clientSecret = CLIENT_SECRET;
 
         if (!$this->clientId || !$this->clientSecret) {
-            throw new Exception('Credenciais da Pluggy não configuradas');
+            throw new Exception('Pluggy credentials are not configured');
         }
 
         $this->accessToken = null;
@@ -27,14 +27,14 @@ class PluggyService
 
     /*
     |--------------------------------------------------------------------------
-    | AUTH (Access Token interno da Pluggy)
+    | Pluggy authentication
     |--------------------------------------------------------------------------
     */
-    public function autenticar()
+    public function authenticate()
     {
-        $this->accessToken = $this->gerarAccessToken();
+        $this->accessToken = $this->generateAccessToken();
     }
-    private function gerarAccessToken()
+    private function generateAccessToken()
     {
         $response = $this->request('POST', '/auth', [
             'clientId' => $this->clientId,
@@ -42,7 +42,7 @@ class PluggyService
         ], false);
 
         if (!isset($response['apiKey'])) {
-            throw new Exception('Falha ao obter API Key da Pluggy');
+            throw new Exception('Failed to retrieve the Pluggy API key');
         }
 
         return $response['apiKey'];
@@ -54,14 +54,14 @@ class PluggyService
     |--------------------------------------------------------------------------
     */
 
-    public function gerarConnectToken($userId)
+    public function generateConnectToken($user_id)
     {
         $response = $this->request('POST', '/connect_token', [
-            'clientUserId' => $userId
+            'clientUserId' => $user_id
         ]);
 
         if (!isset($response['accessToken'])) {
-            throw new Exception('Erro ao gerar connect token');
+            throw new Exception('Failed to generate a connect token');
         }
 
         return $response['accessToken'];
@@ -69,16 +69,16 @@ class PluggyService
 
     /*
     |--------------------------------------------------------------------------
-    | ITEMS (CONTAS CONECTADAS)
+    | Connected items
     |--------------------------------------------------------------------------
     */
 
-    public function buscarItens($userId)
+    public function getItems($user_id)
     {
-        return $this->request('GET', '/items?clientUserId=' . $userId);
+        return $this->request('GET', '/items?clientUserId=' . $user_id);
     }
 
-    public function buscarItemPorId($itemId)
+    public function getItemById($itemId)
     {
         return $this->request('GET', '/items/' . $itemId);
     }
@@ -89,7 +89,7 @@ class PluggyService
     |--------------------------------------------------------------------------
     */
 
-    public function buscarContas($itemId)
+    public function getAccounts($itemId)
     {
         return $this->request('GET', '/accounts?itemId=' . $itemId);
     }
@@ -100,27 +100,21 @@ class PluggyService
     |--------------------------------------------------------------------------
     */
 
-    public function buscarTransacoes($accountId, $cursor = null)
+    public function getTransactions($accountId)
     {
-        $endpoint = '/v2/transactions?accountId=' . $accountId;
-
-        if ($cursor) {
-            $endpoint .= '&after=' . urlencode($cursor);
-        }
-
-        return $this->request('GET', $endpoint);
+        return $this->request('GET', '/transactions?accountId=' . urlencode($accountId) . '&pageSize=500');
     }
 
     /*
     |--------------------------------------------------------------------------
-    | CORE REQUEST (núcleo da integração)
+    | Core request
     |--------------------------------------------------------------------------
     */
 
     private function request($method, $endpoint, $body = null, $useAuth = true)
     {
         if ($useAuth && !$this->accessToken) {
-            $this->autenticar();
+            $this->authenticate();
         }
         $url = $this->baseUrl . $endpoint;
 
@@ -149,7 +143,7 @@ class PluggyService
         if (curl_errno($ch)) {
             $error = curl_error($ch);
             curl_close($ch);
-            throw new Exception('Erro de conexão com Pluggy: ' . $error);
+            throw new Exception('Connection error with Pluggy: ' . $error);
         }
 
         curl_close($ch);
@@ -157,7 +151,7 @@ class PluggyService
         $decoded = json_decode($response, true);
 
         if ($httpCode >= 400) {
-            $message = $decoded['message'] ?? 'Erro desconhecido na Pluggy';
+            $message = $decoded['message'] ?? 'Unknown Pluggy error';
             throw new Exception($message);
         }
 

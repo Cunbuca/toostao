@@ -3,14 +3,17 @@ import 'package:google_fonts/google_fonts.dart';
 import '../Constants/Colors.dart';
 import '../Constants/TextStyles.dart';
 import '../Widgets/GlassCard.dart';
-import '../Widgets/AutoCarousel.dart';
 import '../Services/PluggyServicesDART.dart';
 import 'ConnectBankScreen.dart';
 import 'TransactionsPage.dart';
+import 'package:rive_animated_icon/rive_animated_icon.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../Widgets/AutoPlayRiveIcon.dart';
 
 /// HOME PAGE
-/// Visual baseado no wireframe (moeda "Toostão" central, cards em efeito
-/// vidro fosco e carrossel que gira sozinho mas é arrastável), com os
+/// Saudação com avatar + nome de quem está logado, cards em efeito
+/// vidro fosco e carrossel que gira sozinho mas é arrastável, com os
 /// dados vindos de verdade da Pluggy (saldo, gastos de hoje, contas).
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -19,87 +22,116 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage>
-    with SingleTickerProviderStateMixin {
+class _HomePageState extends State<HomePage> {
   final PluggyService pluggyService = PluggyService();
 
-  late final AnimationController _moedaController;
-  late final Animation<double> _moedaFlutuacao;
+  String? _nomeUsuario;
 
   bool carregando = true;
   List contas = [];
   double saldoTotal = 0;
   double gastosHoje = 0;
+  Map<String, String?> _logosPorItemId = {};
 
   @override
   void initState() {
     super.initState();
-    _moedaController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 7),
-    )..repeat(reverse: true);
-    _moedaFlutuacao = Tween<double>(begin: -5, end: 5).animate(
-      CurvedAnimation(parent: _moedaController, curve: Curves.easeInOut),
-    );
+    _carregarNomeUsuario();
     carregarDados();
+  }
+
+  Future<void> _carregarNomeUsuario() async {
+    final prefs = await SharedPreferences.getInstance();
+    final nome = prefs.getString('usuario');
+    if (mounted) {
+      setState(() {
+        _nomeUsuario = nome;
+      });
+    }
   }
 
   @override
   void dispose() {
-    _moedaController.dispose();
     super.dispose();
   }
 
   Future<void> carregarDados() async {
+    if (!mounted) return;
+
     setState(() {
       carregando = true;
     });
 
     try {
       final resultado = await pluggyService.buscarContas();
+      final bancos = await pluggyService.buscarBancosVinculados();
+
+      final novoMapaLogos = <String, String?>{};
+      for (final banco in bancos) {
+        final itemId = banco['itemId']?.toString();
+        if (itemId != null) {
+          novoMapaLogos[itemId] = banco['logoUrl']?.toString();
+        }
+      }
 
       double saldo = 0;
       double gastos = 0;
       final hoje = DateTime.now();
 
       for (final conta in resultado) {
-        saldo += (conta['balance'] ?? 0).toDouble();
+        // Trata balance se vier como int, double ou null
+        final dynamic rawBalance = conta['balance'];
+        if (rawBalance != null) {
+          saldo += double.tryParse(rawBalance.toString()) ?? 0.0;
+        }
 
-        final accountId = conta['id'].toString();
-        final transacoes = await pluggyService.buscarTransacoes(accountId);
+        final accountId = conta['id']?.toString();
+        if (accountId == null) continue;
 
-        for (final t in transacoes) {
-          final dataStr = t['date'];
-          final valor = (t['amount'] ?? 0).toDouble();
+        try {
+          final transacoes = await pluggyService.buscarTransacoes(accountId);
 
-          if (dataStr == null) continue;
+          for (final t in transacoes) {
+            final dataStr = t['date']?.toString();
+            final dynamic rawAmount = t['amount'];
 
-          try {
-            final data = DateTime.parse(dataStr);
-            final ehHoje = data.year == hoje.year &&
-                data.month == hoje.month &&
-                data.day == hoje.day;
+            if (dataStr == null || rawAmount == null) continue;
 
-            if (ehHoje && valor < 0) {
-              gastos += valor.abs();
+            final valor = double.tryParse(rawAmount.toString()) ?? 0.0;
+            final data = DateTime.tryParse(dataStr);
+
+            if (data != null) {
+              final ehHoje =
+                  data.year == hoje.year &&
+                  data.month == hoje.month &&
+                  data.day == hoje.day;
+
+              if (ehHoje && valor < 0) {
+                gastos += valor.abs();
+              }
             }
-          } catch (_) {
-            // data em formato inesperado, ignora essa transação
           }
+        } catch (e) {
+          debugPrint("Erro ao buscar transações da conta $accountId: $e");
         }
       }
 
-      setState(() {
-        contas = resultado;
-        saldoTotal = saldo;
-        gastosHoje = gastos;
-      });
+      if (mounted) {
+        setState(() {
+          contas = resultado;
+          saldoTotal = saldo;
+          gastosHoje = gastos;
+          _logosPorItemId = novoMapaLogos;
+        });
+      }
     } catch (e) {
-      print("Erro contas: $e");
+      debugPrint("Erro ao carregar contas: $e");
     } finally {
-      setState(() {
-        carregando = false;
-      });
+      if (mounted) {
+        setState(() {
+          carregando = false;
+        });
+      }
     }
   }
 
@@ -111,11 +143,42 @@ class _HomePageState extends State<HomePage>
     carregarDados();
   }
 
+  Widget _logoDoBanco(String? itemId) {
+    final logoUrl = itemId != null ? _logosPorItemId[itemId] : null;
+
+    if (logoUrl == null || logoUrl.isEmpty) {
+      return const Icon(
+        Icons.account_balance_wallet_outlined,
+        color: ColorWhite,
+        size: 24,
+      );
+    }
+
+    return SvgPicture.network(
+      logoUrl,
+      width: 24,
+      height: 24,
+      placeholderBuilder: (context) => const SizedBox(
+        width: 24,
+        height: 24,
+        child: Center(
+          child: SizedBox(
+            width: 14,
+            height: 14,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+        ),
+      ),
+      errorBuilder: (context, error, stackTrace) => const Icon(
+        Icons.account_balance_wallet_outlined,
+        color: ColorWhite,
+        size: 24,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final safeWidth = MediaQuery.sizeOf(context).width - 40;
-    final moedaSize = (safeWidth * 0.58).clamp(170.0, 220.0);
-
     return Scaffold(
       backgroundColor: ColorGreblu,
       body: SafeArea(
@@ -127,177 +190,330 @@ class _HomePageState extends State<HomePage>
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   children: [
                     SizedBox(
-                      height:
-                          (MediaQuery.sizeOf(context).height * 0.045)
-                              .clamp(18.0, 36.0),
+                      height: (MediaQuery.sizeOf(context).height * 0.045).clamp(
+                        18.0,
+                        36.0,
+                      ),
                     ),
 
-                    // MOEDA TOOSTÃO — elemento central de marca
-                    SizedBox(
-                      height: moedaSize + 16,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: AnimatedBuilder(
-                          animation: _moedaFlutuacao,
-                          builder: (context, child) {
-                            return Transform.translate(
-                              offset: Offset(0, _moedaFlutuacao.value),
-                              child: child,
-                            );
-                          },
-                          child: Image.asset(
-                            'assets/img/moedaTsemfundo.png',
-                            width: moedaSize,
-                            height: moedaSize,
-                            fit: BoxFit.contain,
-                          ),
+                    // SAUDAÇÃO — avatar (placeholder até a tela de perfil
+                    // do seu colega estar pronta) + nome de quem está logado,
+                    // centralizado e grande, ocupando o espaço que a moeda
+                    // ocupava antes
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 24),
+                      child: Center(
+                        child: Column(
+                          children: [
+                            CircleAvatar(
+                              radius: 40,
+                              backgroundColor: ColorWhite.withOpacity(0.15),
+                              child: Icon(
+                                Icons.person,
+                                color: ColorWhite,
+                                size: 40,
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            Text(
+                              _nomeUsuario != null
+                                  ? 'Bem-vindo(a), $_nomeUsuario'
+                                  : 'Bem-vindo(a)',
+                              textAlign: TextAlign.center,
+                              style: GoogleFonts.poppins(
+                                color: ColorWhite,
+                                fontSize: 22,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
 
                     SizedBox(
-                      height:
-                          (MediaQuery.sizeOf(context).height * 0.04)
-                              .clamp(16.0, 32.0),
+                      height: (MediaQuery.sizeOf(context).height * 0.04).clamp(
+                        16.0,
+                        32.0,
+                      ),
                     ),
 
                     // CARROSSEL ESTILO NOTIFICAÇÃO — dados reais
-                    AutoCarousel(
-                      height: 190,
+                    Row(
                       children: [
-                        _cardInfo(
-                          'Saldo total',
-                          'R\$ ${saldoTotal.toStringAsFixed(2)}',
+                        // Card de Saldo Total
+                        Expanded(
+                          child: GlassCard(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        'Saldo total',
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: GoogleFonts.poppins(
+                                          color: ColorWhite.withOpacity(0.6),
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    const SizedBox(
+                                      width: 32,
+                                      height: 32,
+                                      child: AutoPlayRiveIcon(
+                                        riveIcon: RiveIcon.graph,
+                                        width: 32,
+                                        height: 32,
+                                        color: Colors.black,
+                                        strokeWidth: 3,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 16),
+                                Text(
+                                  'R\$ ${saldoTotal.toStringAsFixed(2)}',
+                                  style: GoogleFonts.poppins(
+                                    color: ColorWhite,
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                        _cardInfo(
-                          'Gastos hoje',
-                          'R\$ ${gastosHoje.toStringAsFixed(2)}',
+                        const SizedBox(width: 12),
+                        // Card de Gastos de Hoje
+                        Expanded(
+                          child: GlassCard(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        'Gastos de Hoje',
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: GoogleFonts.poppins(
+                                          color: ColorWhite.withOpacity(0.6),
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    const SizedBox(
+                                      width: 32,
+                                      height: 32,
+                                      child: AutoPlayRiveIcon(
+                                        riveIcon: RiveIcon.card,
+                                        width: 32,
+                                        height: 32,
+                                        color: Colors.black,
+                                        strokeWidth: 3,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 16),
+                                Text(
+                                  'R\$ ${gastosHoje.toStringAsFixed(2)}',
+                                  style: GoogleFonts.poppins(
+                                    color: ColorWhite,
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ],
                     ),
-
-                    const SizedBox(height: 6),
-                    Center(
-                      child: Icon(
-                        Icons.drag_handle,
-                        color: ColorWhite.withOpacity(0.25),
-                      ),
-                    ),
-
                     const SizedBox(height: 24),
 
                     // CONTAS CONECTADAS
                     if (contas.isEmpty)
                       Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 20),
+                        padding: const EdgeInsets.symmetric(vertical: 24),
                         child: GlassCard(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 28,
-                          ),
+                          padding: const EdgeInsets.all(24),
                           child: Column(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(
-                                Icons.account_balance,
-                                size: 64,
-                                color: ColorWhite.withOpacity(0.85),
+                              Container(
+                                padding: const EdgeInsets.all(16),
+                                decoration: BoxDecoration(
+                                  color: ColorWhite.withOpacity(0.08),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  Icons.account_balance_outlined,
+                                  size: 48,
+                                  color: ColorWhite.withOpacity(0.9),
+                                ),
                               ),
-                              const SizedBox(height: 16),
+                              const SizedBox(height: 20),
                               Text(
                                 "Nenhum banco conectado",
-                                style: AppTextStyles.text1,
+                                style: AppTextStyles.text1.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 0.5,
+                                ),
                               ),
-                              const SizedBox(height: 16),
-                              ElevatedButton(
+                              const SizedBox(height: 8),
+                              Text(
+                                "Conecte suas contas para gerenciar seu saldo.",
+                                textAlign: TextAlign.center,
+                                style: GoogleFonts.poppins(
+                                  color: ColorWhite.withOpacity(0.6),
+                                  fontSize: 13,
+                                ),
+                              ),
+                              const SizedBox(height: 24),
+                              ElevatedButton.icon(
                                 onPressed: conectarBanco,
-                                child: const Text("Conectar banco"),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: ColorWhite,
+                                  foregroundColor: Colors.black87,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 24,
+                                    vertical: 12,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  elevation: 0,
+                                ),
+                                icon: const Icon(Icons.add, size: 18),
+                                label: Text(
+                                  "Conectar banco",
+                                  style: GoogleFonts.poppins(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
                               ),
                             ],
                           ),
                         ),
                       )
                     else
-                      ...contas.map((conta) {
-                        return Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 6),
-                          child: GlassCard(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 8,
-                            ),
-                            child: ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              leading: Icon(
-                                Icons.account_balance_wallet,
-                                color: ColorWhite,
+                      ListView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: contas.length,
+                        itemBuilder: (context, index) {
+                          final conta = contas[index];
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: GlassCard(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 12,
                               ),
-                              title: Text(
-                                conta['name'] ?? "Conta",
-                                style: GoogleFonts.poppins(
-                                  color: ColorWhite,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              subtitle: Text(
-                                "Saldo: R\$ ${conta['balance'] ?? 0}",
-                                style: GoogleFonts.poppins(
-                                  color: ColorWhite.withOpacity(0.7),
-                                ),
-                              ),
-                              trailing: IconButton(
-                                icon: Icon(
-                                  Icons.receipt_long,
-                                  color: ColorWhite,
-                                ),
-                                onPressed: () {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) =>
-                                          TransactionsPage(conta: conta),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(10),
+                                    decoration: BoxDecoration(
+                                      color: ColorWhite.withOpacity(0.1),
+                                      borderRadius: BorderRadius.circular(12),
                                     ),
-                                  );
-                                },
+                                    child: _logoDoBanco(conta['itemId']?.toString()),
+                                  ),
+                                  const SizedBox(width: 16),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          conta['name'] ?? "Conta",
+                                          style: GoogleFonts.poppins(
+                                            color: ColorWhite,
+                                            fontWeight: FontWeight.w600,
+                                            fontSize: 15,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          "Saldo: R\$ ${conta['balance'] ?? '0,00'}",
+                                          style: GoogleFonts.poppins(
+                                            color: ColorWhite.withOpacity(0.7),
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Material(
+                                    color: Colors.transparent,
+                                    child: InkWell(
+                                      borderRadius: BorderRadius.circular(20),
+                                      onTap: () {
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (_) =>
+                                                TransactionsPage(conta: conta),
+                                          ),
+                                        );
+                                      },
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 6,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: ColorWhite.withOpacity(0.1),
+                                          borderRadius: BorderRadius.circular(
+                                            20,
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            const Icon(
+                                              Icons.receipt_long_rounded,
+                                              color: ColorWhite,
+                                              size: 16,
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              "Extrato",
+                                              style: GoogleFonts.poppins(
+                                                color: ColorWhite,
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w500,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                          ),
-                        );
-                      }),
+                          );
+                        },
+                      ),
 
                     const SizedBox(height: 30),
                   ],
                 ),
               ),
-      ),
-    );
-  }
-
-  Widget _cardInfo(String titulo, String valor) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: GlassCard(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              titulo,
-              style: GoogleFonts.poppins(
-                color: ColorWhite.withOpacity(0.7),
-                fontSize: 12,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              valor,
-              style: GoogleFonts.poppins(
-                color: ColorWhite,
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

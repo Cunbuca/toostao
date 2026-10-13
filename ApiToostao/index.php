@@ -1,19 +1,16 @@
 <?php
-header("Access-Control-Allow-Origin: *");
-header("Access-Control-Allow-Headers: Content-Type, Authorization");
-header("Access-Control-Allow-Methods: GET, POST, OPTIONS");
-
-if ($_SERVER['REQUEST_METHOD'] == 'OPTIONS') {
-	http_response_code(200);
-	exit();
-}
-$env = parse_ini_file(__DIR__ . '/.env');
-
-if ($env) {
-	foreach ($env as $key => $value) {
-		putenv("$key=$value");
-		$_ENV[$key] = $value;
-	}
+require_once __DIR__ . '/vendor/autoload.php';
+// Carrega as variáveis locais quando existe um arquivo .env.
+// Em produção, configure as variáveis no painel do provedor.
+$envFile = __DIR__ . '/.env';
+if (is_file($envFile)) {
+    $env = parse_ini_file($envFile);
+    if (is_array($env)) {
+        foreach ($env as $key => $value) {
+            putenv("$key=$value");
+            $_ENV[$key] = $value;
+        }
+    }
 }
 /**
  * CodeIgniter
@@ -70,6 +67,7 @@ if ($env) {
  * NOTE: If you change these, also change the error_reporting() code below
  */
 define('ENVIRONMENT', isset($_SERVER['CI_ENV']) ? $_SERVER['CI_ENV'] : 'development');
+//define('ENVIRONMENT', 'production');
 
 /*
  *---------------------------------------------------------------
@@ -79,6 +77,7 @@ define('ENVIRONMENT', isset($_SERVER['CI_ENV']) ? $_SERVER['CI_ENV'] : 'developm
  * Different environments will require different levels of error reporting.
  * By default development will show errors but testing and live will hide them.
  */
+
 switch (ENVIRONMENT) {
 	case 'development':
 		error_reporting(E_ALL & ~E_DEPRECATED & ~E_STRICT);

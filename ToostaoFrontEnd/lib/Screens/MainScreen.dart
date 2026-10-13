@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
-import '../Constants/Colors.dart';
-import '../Constants/TextStyles.dart';
 
 import 'HomePage.dart';
 import 'IncomeScreen.dart';
 import 'ExpenseScreen.dart';
 import 'ProfileScreen.dart';
-import 'SettingsScreen.dart';
 
 import '../Widgets/CustomAppBar.dart';
 import '../Widgets/CustomBottomNavigation.dart';
@@ -60,17 +57,6 @@ class _MainScreenState extends State<MainScreen> {
             ),
           );
         },
-
-        onSettingsPressed: () {
-
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => const SettingsScreen(),
-            ),
-          );
-        },
-
       ),
 
       body: PageView(

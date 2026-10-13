@@ -1,4 +1,5 @@
-<?php
+<?php 
+/* Original CodeIgniter template
 defined('BASEPATH') OR exit('No direct script access allowed');
 ?>
 
@@ -29,5 +30,28 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 	<?php endforeach ?>
 
 <?php endif ?>
-
 </div>
+*/
+
+defined('BASEPATH') OR exit('No direct script access allowed');
+
+// Return JSON errors in test and API environments.
+if (ENVIRONMENT === 'testing' || !is_cli()) {
+    header('Content-Type: application/json; charset=utf-8');
+    
+    echo json_encode([
+        'status'    => false,
+        'type'      => 'PHP Error',
+        'severity'  => $severity,
+        'message'   => $message,
+        'filename'  => $filepath,
+        'line'      => $line
+    ], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
+    
+    // Uncomment the following line to stop execution at the first warning.
+    // exit(1);
+} else {
+    // Provide a simple fallback for command-line execution.
+    echo "PHP Error: [{$severity}] {$message} in {$filepath} on line {$line}\n";
+}
+?>
