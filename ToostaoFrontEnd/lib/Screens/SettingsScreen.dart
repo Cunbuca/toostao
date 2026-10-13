@@ -100,7 +100,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   const SizedBox(width: 12),
                                   Expanded(
                                     child: Text(
-                                      banco['nome'] ?? 'Banco conectado',
+                                      banco['name'] ?? 'Banco conectado',
                                       style: AppTextStyles.text1,
                                     ),
                                   ),

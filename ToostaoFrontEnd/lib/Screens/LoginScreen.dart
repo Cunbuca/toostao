@@ -18,8 +18,6 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final TextEditingController emailController = TextEditingController();
   final TextEditingController senhaController = TextEditingController();
-  final GlobalKey<ScaffoldMessengerState> _scaffoldMessengerKey =
-      GlobalKey<ScaffoldMessengerState>();
 
   bool senhaVisivel = false;
 
@@ -41,25 +39,21 @@ class _LoginScreenState extends State<LoginScreen> {
     if (tokenSalvo != null && tokenSalvo.isNotEmpty) {
       final response = await http.post(
         Uri.parse('$apiBase/index.php/Controller/login'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'Email': '', // Vazio porque validação automática não precisa de email
-          'Senha': '', // Vazio porque validação automática não precisa de senha
-          'Token': tokenSalvo,
-        }),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $tokenSalvo',
+        },
+        body: jsonEncode({}),
       );
 
       if (response.statusCode == 200) {
-        final dados = jsonDecode(response.body);
-        if (dados['status'] == true) {
-          if (mounted) {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(builder: (context) => const MainScreen()),
-            );
-          }
-          return;
+        if (mounted) {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (context) => const MainScreen()),
+          );
         }
+        return;
       }
 
       // Se o servidor respondeu algo diferente de sucesso, o token expirou
@@ -73,37 +67,36 @@ class _LoginScreenState extends State<LoginScreen> {
       Uri.parse('$apiBase/index.php/Controller/login'),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({
-        'Email': emailController.text.trim(),
-        'Senha': senhaController.text,
-        'Token': '',
+        'email': emailController.text.trim(),
+        'password': senhaController.text,
       }),
     );
-    print(response.statusCode);
-    print(response.body);
     if (response.statusCode != 200) {
-      mostrarErro('Erro de rede: ${response.statusCode}');
+      String mensagem = 'Não foi possível entrar. Verifique seus dados.';
+      try {
+        final erro = jsonDecode(response.body);
+        mensagem = erro['message']?.toString() ?? mensagem;
+      } catch (_) {}
+      mostrarErro(mensagem);
       return;
     }
 
     final dados = jsonDecode(response.body);
+    final token = dados['new_token']?.toString();
 
-    if (dados['status'] == true) {
-      if (dados['NewToken'] != null) {
-        await prefs.setString('token', dados['NewToken']);
-        if (dados['Nome'] != null) {
-          await prefs.setString('usuario', dados['Nome']);
-        }
-        if (dados['Email'] != null) {
-          await prefs.setString('email', dados['Email']);
-        }
+    if (token != null && token.isNotEmpty) {
+      await prefs.setString('token', token);
+      await prefs.setString('email', emailController.text.trim());
+      if (dados['user_id'] != null) {
+        await prefs.setString('user_id', dados['user_id'].toString());
       }
+      if (!mounted) return;
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (context) => const MainScreen()),
       );
     } else {
-      await prefs.remove('token');
-      mostrarErro(dados['mensagem'] ?? 'Erro ao fazer login.');
+      mostrarErro(dados['message']?.toString() ?? 'Erro ao fazer login.');
     }
   }
 

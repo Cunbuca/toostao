@@ -54,10 +54,11 @@ class _EnterScreenState extends State<EnterScreen> {
           ),
 
           SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 30),
-              child: Column(
-                children: [
+            child: SingleChildScrollView(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 30),
+                child: Column(
+                  children: [
                   const SizedBox(height: 125),
 
                   const CircleAvatar(
@@ -106,7 +107,7 @@ class _EnterScreenState extends State<EnterScreen> {
                     ),
                   ),
 
-                  const Spacer(),
+                  const SizedBox(height: 32),
 
                   const Column(
                     children: [
@@ -126,7 +127,8 @@ class _EnterScreenState extends State<EnterScreen> {
                   ),
 
                   const SizedBox(height: 40),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

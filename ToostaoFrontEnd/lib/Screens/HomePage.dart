@@ -249,24 +249,27 @@ class _HomePageState extends State<HomePage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Text(
-                                      'Saldo total',
-                                      style: GoogleFonts.poppins(
-                                        color: ColorWhite.withOpacity(0.6),
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w500,
+                                    Expanded(
+                                      child: Text(
+                                        'Saldo total',
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: GoogleFonts.poppins(
+                                          color: ColorWhite.withOpacity(0.6),
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w500,
+                                        ),
                                       ),
                                     ),
+                                    const SizedBox(width: 8),
                                     const SizedBox(
-                                      width: 40,
-                                      height: 39,
+                                      width: 32,
+                                      height: 32,
                                       child: AutoPlayRiveIcon(
                                         riveIcon: RiveIcon.graph,
-                                        width: 40,
-                                        height: 39,
+                                        width: 32,
+                                        height: 32,
                                         color: Colors.black,
                                         strokeWidth: 3,
                                       ),
@@ -295,24 +298,27 @@ class _HomePageState extends State<HomePage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Text(
-                                      'Gastos de Hoje',
-                                      style: GoogleFonts.poppins(
-                                        color: ColorWhite.withOpacity(0.6),
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w500,
+                                    Expanded(
+                                      child: Text(
+                                        'Gastos de Hoje',
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: GoogleFonts.poppins(
+                                          color: ColorWhite.withOpacity(0.6),
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w500,
+                                        ),
                                       ),
                                     ),
+                                    const SizedBox(width: 8),
                                     const SizedBox(
-                                      width: 40,
-                                      height: 40,
+                                      width: 32,
+                                      height: 32,
                                       child: AutoPlayRiveIcon(
                                         riveIcon: RiveIcon.card,
-                                        width: 40,
-                                        height: 40,
+                                        width: 32,
+                                        height: 32,
                                         color: Colors.black,
                                         strokeWidth: 3,
                                       ),

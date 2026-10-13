@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../Constants/Colors.dart';
 import 'dart:convert';
-import 'HomePage.dart';
-import 'ReciveCode.dart';
+import 'LoginScreen.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 
@@ -20,7 +18,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
   bool isLoading = false;
 
   // Base da API: no navegador local use localhost; emulador Android usa 10.0.2.2
-  final String apiBase = kIsWeb ? 'http://localhost' : 'http://10.0.2.2';
+  final String apiBase = kIsWeb ? 'http://localhost/toostao/ApiToostao' : 'http://10.0.2.2/toostao/ApiToostao';
 
   Future<void> sendToBackend() async {
     if (emailController.text.trim().isEmpty) {
@@ -29,34 +27,31 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     }
 
     final response = await http.post(
-      Uri.parse('$apiBase/toostao/ApiToostao/index.php/Controller/esqueciSenha'),
+      Uri.parse('$apiBase/index.php/Controller/requestPasswordReset'),
 
       headers: {'Content-Type': 'application/json'},
 
-      body: jsonEncode({'Email': emailController.text.trim()}),
+      body: jsonEncode({'email': emailController.text.trim()}),
     );
 
-    final dados = jsonDecode(response.body);
-
-    if (response.statusCode != 200) {
-      mostrarErro('Erro de rede: ${response.statusCode}');
+    Map<String, dynamic> dados;
+    try {
+      dados = jsonDecode(response.body) as Map<String, dynamic>;
+    } catch (_) {
+      mostrarErro('A API retornou uma resposta inválida.');
       return;
-    } else {
-      if (dados['status'] == true) {
-        mostrarErro('Email Enviado');
+    }
 
-        if (dados != null && dados['status'] == true) {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) =>
-                  VerifyCodeScreen(Email: emailController.text.trim()),
-            ),
-          );
-        }
-      } else {
-        mostrarErro(dados['mensagem']);
-      }
+    if (response.statusCode == 200) {
+      mostrarErro(dados['message']?.toString() ??
+          'Se o e-mail estiver cadastrado e confirmado, você receberá um link para redefinir a senha.');
+      if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
+      );
+    } else {
+      mostrarErro(dados['message']?.toString() ?? 'Não foi possível solicitar a redefinição.');
     }
   }
 

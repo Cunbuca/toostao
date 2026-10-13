@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../Constants/Colors.dart';
 import 'dart:convert';
-import 'HomePage.dart';
+import 'LoginScreen.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 
@@ -29,42 +29,34 @@ class _CreateaccountscreenScreen extends State<CreateaccountscreenScreen> {
 
   Future<void> cadastrarUsuario() async {
     final response = await http.post(
-      Uri.parse('$apiBase/index.php/Controller/cadastro'),
+      Uri.parse('$apiBase/index.php/Controller/register'),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({
-        'usuario': usuarioController.text.trim(),
-        'nome': nomeController.text.trim(),
+        'username': usuarioController.text.trim(),
+        'name': nomeController.text.trim(),
         'email': emailController.text.trim(),
-        'senha': senhaController.text,
+        'password': senhaController.text,
       }),
     );
 
-    print("STATUS: ${response.statusCode}");
-    print("BODY:");
-    print(response.body);
-
-    if (response.statusCode != 200) {
-      mostrarErro('Erro de rede: ${response.statusCode}');
+    Map<String, dynamic> dados;
+    try {
+      dados = jsonDecode(response.body) as Map<String, dynamic>;
+    } catch (_) {
+      mostrarErro('A API retornou uma resposta inválida.');
       return;
     }
 
-    final dados = jsonDecode(response.body);
-
-    if (response.statusCode != 200) {
-      mostrarErro('Erro de rede: ${response.statusCode}');
-      return;
+    if (response.statusCode == 200) {
+      mostrarErro(dados['message']?.toString() ??
+          'Cadastro realizado. Verifique seu e-mail para confirmar a conta.');
+      if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const LoginScreen()),
+      );
     } else {
-      if (dados['status'] == true) {
-        mostrarErro('Cadastro realizado');
-        if (dados != null && dados['status'] == true) {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => const HomePage()),
-          );
-        }
-      } else {
-        mostrarErro(dados['mensagem']);
-      }
+      mostrarErro(dados['message']?.toString() ?? 'Não foi possível criar a conta.');
     }
   }
 
@@ -90,9 +82,9 @@ class _CreateaccountscreenScreen extends State<CreateaccountscreenScreen> {
     }
 
     if (senhaController.text.length < 12 ||
-        !RegExp(r'[a-zA-Z]').hasMatch(senha) ||
-        !RegExp(r'[0-9]').hasMatch(senha) ||
-        !RegExp(r'[!@#\$%^&*(),.?":{}|<>]').hasMatch(senha)) {
+      !temLetra ||
+      !temNumero ||
+      !temEspecial) {
       mostrarErro(
         'A senha deve ter no mínimo 12 caracteres, uma letra, um número e um caractere especial.',
       );

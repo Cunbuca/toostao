@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'FinanceData.dart';
+
 class PluggyService {
   final String apiBase = kIsWeb
       ? 'http://localhost/toostao/ApiToostao'
@@ -69,6 +71,7 @@ class PluggyService {
         return false;
       }
 
+      FinanceData.invalidar(); // new bank: Income/Expense screens reload
       return true;
     } catch (e) {
       print(e);
@@ -86,7 +89,7 @@ class PluggyService {
     try {
       final headers = await _headers();
       final response = await http.post(
-        Uri.parse("$apiBase/index.php/Pluggy/desconectarBanco"),
+        Uri.parse("$apiBase/index.php/Pluggy/disconnectBank"),
         headers: headers,
         body: jsonEncode({"itemId": itemId}),
       );
@@ -97,7 +100,9 @@ class PluggyService {
       }
 
       final data = jsonDecode(response.body);
-      return data["status"] == true && data["removido"] == true;
+      final removido = data["status"] == true && data["removed"] == true;
+      if (removido) FinanceData.invalidar(); // bank gone: screens reload
+      return removido;
     } catch (e) {
       print(e);
       return false;
@@ -113,7 +118,7 @@ class PluggyService {
   Future<List<dynamic>> buscarBancosVinculados() async {
     try {
       final response = await http.post(
-        Uri.parse("$apiBase/index.php/Pluggy/bancosVinculados"),
+        Uri.parse("$apiBase/index.php/Pluggy/getConnectedBanks"),
         headers: await _headers(),
       );
 
@@ -128,11 +133,11 @@ class PluggyService {
         return [];
       }
 
-      if (data["bancos"] == null) {
+      if (data["banks"] == null) {
         return [];
       }
 
-      return data["bancos"];
+      return data["banks"];
     } catch (e) {
       print(e);
       return [];
@@ -148,7 +153,7 @@ class PluggyService {
   Future<List<dynamic>> buscarContas() async {
     try {
       final response = await http.post(
-        Uri.parse("$apiBase/index.php/Pluggy/contas") ,
+        Uri.parse("$apiBase/index.php/Pluggy/accounts"),
         headers: await _headers(),
       );
 
@@ -163,11 +168,11 @@ class PluggyService {
         return [];
       }
 
-      if (data["contas"] == null) {
+      if (data["accounts"] == null) {
         return [];
       }
 
-      return data["contas"];
+      return data["accounts"];
     } catch (e) {
       print(e);
       return [];
@@ -183,7 +188,7 @@ class PluggyService {
   Future<List<dynamic>> buscarTransacoes(String accountId) async {
     try {
       final response = await http.post(
-        Uri.parse("$apiBase/index.php/Pluggy/transacoes/$accountId"),
+        Uri.parse("$apiBase/index.php/Pluggy/transactions/$accountId"),
         headers: await _headers(),
       );
 
@@ -198,11 +203,11 @@ class PluggyService {
         return [];
       }
 
-      if (data["transacoes"] == null) {
+      if (data["transactions"] == null) {
         return [];
       }
 
-      return data["transacoes"];
+      return data["transactions"];
     } catch (e) {
       print(e);
       return [];
