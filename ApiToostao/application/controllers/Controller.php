@@ -28,10 +28,6 @@ use Firebase\JWT\ExpiredException;
 
 require 'vendor/autoload.php';
 
-header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: POST, GET, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type');
-
 class Controller extends CI_Controller
 {
 	public function __construct()
@@ -157,7 +153,7 @@ class Controller extends CI_Controller
 	}
 
 	public function requestAccountDeletion()
-	{	
+	{
 		$data = $this->receiveRequestData();
 
 		$userRecord = $this->Toostao_model->findUser(["id" => $data["user_id"]], "users");
@@ -411,8 +407,11 @@ class Controller extends CI_Controller
 
 	private function respond(int $status, string $message, array $extra = [])
 	{
-		header('Content-Type: application/json');
 		http_response_code($status);
+		header('Access-Control-Allow-Origin: *');
+		header('Access-Control-Allow-Methods: POST, GET, OPTIONS');
+		header('Access-Control-Allow-Headers: Content-Type');
+		header('Content-Type: application/json');
 		echo json_encode(array_merge(['message' => $message], $extra));
 	}
 
