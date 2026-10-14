@@ -1,4 +1,4 @@
-﻿<?php defined('BASEPATH') or exit('Access denied!');
+<?php defined('BASEPATH') or exit('Access denied!');
 
 define('JWT_SECRET', $_ENV['JWT_SECRET']);
 define('LINK_VERIFY_EMAIL', $_ENV['LINK_VERIFY_EMAIL']);
