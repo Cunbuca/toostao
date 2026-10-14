@@ -13,22 +13,16 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 <p>Line Number: <?php echo $line; ?></p>
 
 <?php if (defined('SHOW_DEBUG_BACKTRACE') && SHOW_DEBUG_BACKTRACE === TRUE): ?>
-
 	<p>Backtrace:</p>
 	<?php foreach (debug_backtrace() as $error): ?>
-
 		<?php if (isset($error['file']) && strpos($error['file'], realpath(BASEPATH)) !== 0): ?>
-
 			<p style="margin-left:10px">
 			File: <?php echo $error['file'] ?><br />
 			Line: <?php echo $error['line'] ?><br />
 			Function: <?php echo $error['function'] ?>
 			</p>
-
 		<?php endif ?>
-
 	<?php endforeach ?>
-
 <?php endif ?>
 </div>
 */
@@ -37,7 +31,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 // Return JSON errors in test and API environments.
 if (ENVIRONMENT === 'testing' || !is_cli()) {
-    header('Content-Type: application/json; charset=utf-8');
+    //header('Content-Type: application/json; charset=utf-8');
     
     echo json_encode([
         'status'    => false,
