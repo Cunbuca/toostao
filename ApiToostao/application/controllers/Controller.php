@@ -22,7 +22,6 @@ define('HTTP_BAD_GATEWAY', 502);
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: POST, GET, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type');
-header('Content-Type: application/json');
 
 date_default_timezone_set('America/Sao_Paulo');
 
@@ -412,6 +411,7 @@ class Controller extends CI_Controller
 	private function respond(int $status, string $message, array $extra = [])
 	{
 		http_response_code($status);
+		header('Content-Type: application/json');
 		echo json_encode(array_merge(['message' => $message], $extra));
 	}
 
