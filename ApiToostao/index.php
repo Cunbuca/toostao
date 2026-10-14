@@ -1,9 +1,9 @@
 <?php
 require_once __DIR__ . '/vendor/autoload.php';
 // Remove this block before deployment.
-
-$env = parse_ini_file(__DIR__ . '/.env');
 /*
+$env = parse_ini_file(__DIR__ . '/.env');
+
 if ($env) {
 	foreach ($env as $key => $value) {
 		putenv("$key=$value");
