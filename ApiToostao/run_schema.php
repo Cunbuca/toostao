@@ -35,7 +35,7 @@ if ($res === '2') {
     $confirmation = trim(fgets(STDIN));
     if ($confirmation === $confirmationWord) {
     $sql = "SET FOREIGN_KEY_CHECKS = 0; 
-    DROP TABLE IF EXISTS password_reset_tokens, account_deletion_tokens, pluggy_connections, users; 
+    DROP TABLE IF EXISTS password_reset_tokens, account_deletion_tokens, pluggy_connections, users, changepassword, conexoes_pluggy, deleteaccount; 
     SET FOREIGN_KEY_CHECKS = 1;";
 
     echo "Deleting the entire database!";
