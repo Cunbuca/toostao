@@ -19,10 +19,6 @@ define('HTTP_UNPROCESSABLE_ENTITY', 422);
 define('HTTP_INTERNAL_SERVER_ERROR', 500);
 define('HTTP_BAD_GATEWAY', 502);
 
-header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: POST, GET, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type');
-
 date_default_timezone_set('America/Sao_Paulo');
 
 use Firebase\JWT\JWT;
@@ -31,7 +27,7 @@ use Firebase\JWT\ExpiredException;
 
 require 'vendor/autoload.php';
 
-class Controller extends CI_Controller
+class Controller extends MY_Controller
 {
 	public function __construct()
 	{

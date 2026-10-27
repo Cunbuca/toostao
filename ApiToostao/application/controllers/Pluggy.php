@@ -5,13 +5,6 @@ class Pluggy extends MY_Controller
     {
         parent::__construct();
 
-        header("Access-Control-Allow-Origin: *");
-        header("Access-Control-Allow-Headers: Content-Type");
-        header("Access-Control-Allow-Methods: GET, POST, OPTIONS");
-
-        if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-            exit;
-        }
         $this->load->library('PluggyService');
         $this->load->model('Toostao_model');
         $this->load->database();
@@ -48,7 +41,6 @@ class Pluggy extends MY_Controller
             "removed" => $this->db->affected_rows() > 0
         ]);
     }
-
     public function status($itemId = null)
     {
         $userToken = $this->validateToken();
@@ -76,7 +68,6 @@ class Pluggy extends MY_Controller
         header('Content-Type: application/json');
         echo json_encode(["status" => true, "item" => $item]);
     }
-
     public function getConnectedBanks()
     {
         $userToken = $this->validateToken();
@@ -118,7 +109,6 @@ class Pluggy extends MY_Controller
             "banks" => $banks
         ]);
     }
-
     public function connectToken()
     {
         $userToken = $this->validateToken();
@@ -148,7 +138,6 @@ class Pluggy extends MY_Controller
             "connectToken" => trim($token)
         ]);
     }
-
     public function saveItem()
     {
         $userToken = $this->validateToken();
