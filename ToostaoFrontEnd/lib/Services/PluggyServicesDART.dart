@@ -1,15 +1,12 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'FinanceData.dart';
 
 class PluggyService {
-  final String apiBase = kIsWeb
-      ? 'http://localhost/toostao/ApiToostao'
-      : 'http://10.0.2.2/toostao/ApiToostao';
+  final String apiBase = 'https://toostaoapi.vercel.app';
 
   Future<String?> _getToken() async {
     final prefs = await SharedPreferences.getInstance();
@@ -34,7 +31,7 @@ class PluggyService {
   Future<String?> buscarConnectToken() async {
     try {
       final response = await http.post(
-        Uri.parse("$apiBase/index.php/Pluggy/connectToken"),
+        Uri.parse("$apiBase/Pluggy/connectToken"),
         headers: await _headers(),
       );
 
@@ -61,7 +58,7 @@ class PluggyService {
   Future<bool> salvarItem(dynamic item) async {
     try {
       final response = await http.post(
-        Uri.parse("$apiBase/index.php/Pluggy/saveItem") ,
+        Uri.parse("$apiBase/Pluggy/saveItem") ,
         headers: await _headers(),
         body: jsonEncode(item),
       );
@@ -89,7 +86,7 @@ class PluggyService {
     try {
       final headers = await _headers();
       final response = await http.post(
-        Uri.parse("$apiBase/index.php/Pluggy/disconnectBank"),
+        Uri.parse("$apiBase/Pluggy/disconnectBank"),
         headers: headers,
         body: jsonEncode({"itemId": itemId}),
       );
@@ -118,7 +115,7 @@ class PluggyService {
   Future<List<dynamic>> buscarBancosVinculados() async {
     try {
       final response = await http.post(
-        Uri.parse("$apiBase/index.php/Pluggy/getConnectedBanks"),
+        Uri.parse("$apiBase/Pluggy/getConnectedBanks"),
         headers: await _headers(),
       );
 
@@ -153,7 +150,7 @@ class PluggyService {
   Future<List<dynamic>> buscarContas() async {
     try {
       final response = await http.post(
-        Uri.parse("$apiBase/index.php/Pluggy/accounts"),
+        Uri.parse("$apiBase/Pluggy/accounts"),
         headers: await _headers(),
       );
 
@@ -188,7 +185,7 @@ class PluggyService {
   Future<List<dynamic>> buscarTransacoes(String accountId) async {
     try {
       final response = await http.post(
-        Uri.parse("$apiBase/index.php/Pluggy/transactions/$accountId"),
+        Uri.parse("$apiBase/Pluggy/transactions/$accountId"),
         headers: await _headers(),
       );
 

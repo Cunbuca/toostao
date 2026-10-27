@@ -6,7 +6,6 @@ import '../Constants/Colors.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -21,50 +20,12 @@ class _LoginScreenState extends State<LoginScreen> {
 
   bool senhaVisivel = false;
 
-  // Base da API: no navegador local use localhost; emulador Android usa 10.0.2.2
-  final String apiBase = kIsWeb
-      ? 'http://localhost/toostao/ApiToostao'
-      : 'http://10.0.2.2/toostao/ApiToostao';
-
-  @override
-  void initState() {
-    super.initState();
-    VerificarToken();
-  }
-
-  Future<void> VerificarToken() async {
-    final prefs = await SharedPreferences.getInstance();
-    final tokenSalvo = prefs.getString('token');
-
-    if (tokenSalvo != null && tokenSalvo.isNotEmpty) {
-      final response = await http.post(
-        Uri.parse('$apiBase/index.php/Controller/login'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $tokenSalvo',
-        },
-        body: jsonEncode({}),
-      );
-
-      if (response.statusCode == 200) {
-        if (mounted) {
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(builder: (context) => const MainScreen()),
-          );
-        }
-        return;
-      }
-
-      // Se o servidor respondeu algo diferente de sucesso, o token expirou
-      await prefs.remove('token');
-    }
-  }
+  String apiBase = 'https://toostaoapi.vercel.app';
 
   Future<void> login() async {
     final prefs = await SharedPreferences.getInstance();
     final response = await http.post(
-      Uri.parse('$apiBase/index.php/Controller/login'),
+      Uri.parse('$apiBase/Controller/login'),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({
         'email': emailController.text.trim(),

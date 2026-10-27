@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../Constants/Colors.dart';
 import 'dart:convert';
 import 'LoginScreen.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 
 class ForgotPasswordPage extends StatefulWidget {
@@ -17,8 +16,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
 
   bool isLoading = false;
 
-  // Base da API: no navegador local use localhost; emulador Android usa 10.0.2.2
-  final String apiBase = kIsWeb ? 'http://localhost/toostao/ApiToostao' : 'http://10.0.2.2/toostao/ApiToostao';
+  final String apiBase = 'https://toostaoapi.vercel.app';
 
   Future<void> sendToBackend() async {
     if (emailController.text.trim().isEmpty) {
@@ -27,7 +25,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     }
 
     final response = await http.post(
-      Uri.parse('$apiBase/index.php/Controller/requestPasswordReset'),
+      Uri.parse('$apiBase/Controller/requestPasswordReset'),
 
       headers: {'Content-Type': 'application/json'},
 

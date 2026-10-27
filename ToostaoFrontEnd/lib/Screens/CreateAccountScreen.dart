@@ -3,7 +3,6 @@ import 'package:google_fonts/google_fonts.dart';
 import '../Constants/Colors.dart';
 import 'dart:convert';
 import 'LoginScreen.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 
 class CreateaccountscreenScreen extends StatefulWidget {
@@ -22,14 +21,11 @@ class _CreateaccountscreenScreen extends State<CreateaccountscreenScreen> {
   bool senhaVisivel = false;
   bool aceitouTermos = false;
 
-  // Base da API: no navegador local use localhost; emulador Android usa 10.0.2.2
-  final String apiBase = kIsWeb
-      ? 'http://localhost/toostao/ApiToostao'
-      : 'http://10.0.2.2/toostao/ApiToostao';
+  final String apiBase = 'https://toostaoapi.vercel.app';
 
   Future<void> cadastrarUsuario() async {
     final response = await http.post(
-      Uri.parse('$apiBase/index.php/Controller/register'),
+      Uri.parse('$apiBase/Controller/register'),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({
         'username': usuarioController.text.trim(),
