@@ -5,6 +5,33 @@ define('HOST_NAME', $_ENV['HOST_NAME']);
 define('USER_NAME', $_ENV['USER_NAME']);
 define('PASSWORD', $_ENV['PASSWORD']);
 define('DATA_BASE', $_ENV['DATA_BASE']);
+define('PORT', $_ENV['PORT']);
+
+$active_group = 'default';
+$query_builder = TRUE;
+
+$db['default'] = array(
+	'dsn'	=> '',
+	'hostname' => HOST_NAME,
+	'username' => USER_NAME,
+	'password' => PASSWORD,
+	'database' => DATA_BASE,
+	'port'     => PORT,
+	'dbdriver' => 'mysqli',
+	'dbprefix' => '',
+	'pconnect' => FALSE,
+	'db_debug' => (ENVIRONMENT !== 'production'),
+	'cache_on' => FALSE,
+	'cachedir' => '',
+	'char_set' => 'utf8',
+	'dbcollat' => 'utf8_general_ci',
+	'swap_pre' => '',
+	'encrypt' => FALSE,
+	'compress' => FALSE,
+	'stricton' => FALSE,
+	'failover' => array(),
+	'save_queries' => TRUE
+);
 
 /*
 | -------------------------------------------------------------------
@@ -75,27 +102,3 @@ define('DATA_BASE', $_ENV['DATA_BASE']);
 | The $query_builder variables lets you determine whether or not to load
 | the query builder class.
 */
-$active_group = 'default';
-$query_builder = TRUE;
-
-$db['default'] = array(
-	'dsn'	=> '',
-	'hostname' => HOST_NAME,
-	'username' => USER_NAME,
-	'password' => PASSWORD,
-	'database' => DATA_BASE,
-	'dbdriver' => 'mysqli',
-	'dbprefix' => '',
-	'pconnect' => FALSE,
-	'db_debug' => (ENVIRONMENT !== 'production'),
-	'cache_on' => FALSE,
-	'cachedir' => '',
-	'char_set' => 'utf8',
-	'dbcollat' => 'utf8_general_ci',
-	'swap_pre' => '',
-	'encrypt' => FALSE,
-	'compress' => FALSE,
-	'stricton' => FALSE,
-	'failover' => array(),
-	'save_queries' => TRUE
-);
