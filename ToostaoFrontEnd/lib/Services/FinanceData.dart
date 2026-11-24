@@ -149,6 +149,30 @@ class FinanceSnapshot {
     return soma;
   }
 
+    /// Gastos de um dia (mesmas regras do gráfico).
+  double gastosDoDia(DateTime dia) =>
+    gastosPorDia(dia.year, dia.month)[dia.day - 1];
+
+    /// Entradas de um dia nas contas correntes (ignora pagamento de fatura).
+  double entradasDoDia(DateTime dia) {
+    var soma = 0.0;
+      for (final conta in contasCorrentes) {
+        final lancamentos = transacoesPorConta['${conta['id']}'] ?? const [];
+        for (final t in lancamentos) {
+          if (ehDespesa(t) || ehPagamentoDeFatura(t)) continue;
+          final d = data(t['date']);
+          if (d == null ||
+            d.year != dia.year ||
+            d.month != dia.month ||
+            d.day != dia.day) {
+          continue;
+        }
+      soma += numero(t['amount']).abs();
+          }
+        }
+      return soma;
+    }
+
   // ------------------------------------------------------------ parcelamentos
 
   /// Card purchases split into installments (Pluggy: creditCardMetadata).

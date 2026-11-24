@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../Constants/Colors.dart';
+import '../Constants/ApiConfig.dart';
 import 'dart:convert';
 import 'LoginScreen.dart';
 import 'package:http/http.dart' as http;
@@ -16,8 +17,6 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
 
   bool isLoading = false;
 
-  final String apiBase = 'https://toostaoapi.vercel.app';
-
   Future<void> sendToBackend() async {
     if (emailController.text.trim().isEmpty) {
       mostrarErro('Digite um e-mail.');
@@ -25,10 +24,8 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     }
 
     final response = await http.post(
-      Uri.parse('$apiBase/Controller/requestPasswordReset'),
-
+      Uri.parse(ApiConfig.url('/Controller/requestPasswordReset')),
       headers: {'Content-Type': 'application/json'},
-
       body: jsonEncode({'email': emailController.text.trim()}),
     );
 

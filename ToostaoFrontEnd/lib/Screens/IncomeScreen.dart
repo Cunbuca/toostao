@@ -1,19 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../Constants/Colors.dart';
-import '../Models/CardModel.dart';
-import '../Services/FinanceData.dart';
+import '../Constants/TextStyles.dart';
+import '../Services/PluggyServicesDART.dart';
 import '../Widgets/GlassCard.dart';
-import 'NewCardScreen.dart';
+import '../Models/CardModel.dart';
 import 'SubscriptionsScreen.dart';
+import '../Widgets/PopupAnimado.dart';
 
-/// TELA "ANÁLISE DE RENDA"
-///
-/// Dados:
-///  - Cartões, parcelamentos, assinaturas e transações: vêm da Pluggy
-///    (FinanceData), automaticamente.
-///  - Cartões cadastrados à mão (NewCardScreen): ficam só nesta sessão,
-///    ainda não existe endpoint para guardá-los no banco.
 class IncomeScreen extends StatefulWidget {
   const IncomeScreen({super.key});
 
@@ -22,139 +16,308 @@ class IncomeScreen extends StatefulWidget {
 }
 
 class _IncomeScreenState extends State<IncomeScreen> {
+  final PluggyService pluggyService = PluggyService();
   final PageController _pageController = PageController(viewportFraction: 0.9);
   final TextEditingController _searchController = TextEditingController();
   int _currentPage = 0;
   int _selectedTab = 0;
 
-  FinanceSnapshot? _dados;
-  bool _carregando = true;
-  bool _erro = false;
-
-  // Cartões cadastrados manualmente (CardModel devolvido pela NewCardScreen).
-  final List<CardModel> _cartoesManuais = [];
-
   static const _tabs = ['Parcelamentos', 'Assinaturas', 'Transações'];
-  static const _hints = ['Buscar parcelas', 'Buscar assinaturas', 'Buscar transações'];
   static const _meses = [
     'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
     'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
   ];
 
-  List<CardModel> get _cartoes =>
-      [...(_dados?.cartoes ?? const <CardModel>[]), ..._cartoesManuais];
-
-  @override
-  void initState() {
-    super.initState();
-    FinanceData.versao.addListener(_aoInvalidar);
-    _carregar();
-  }
-
-  // A bank was connected/disconnected: fetch everything again.
-  void _aoInvalidar() => _carregar(forcar: true);
+  final List<CardModel> _cartoes = [];
 
   @override
   void dispose() {
-    FinanceData.versao.removeListener(_aoInvalidar);
     _pageController.dispose();
     _searchController.dispose();
     super.dispose();
   }
 
-  Future<void> _carregar({bool forcar = false}) async {
-    if (mounted) {
-      setState(() {
-        _carregando = true;
-        _erro = false;
-      });
-    }
-
-    try {
-      final dados = await FinanceData.carregar(forcar: forcar);
-      if (!mounted) return;
-      setState(() {
-        _dados = dados;
-        _carregando = false;
-      });
-    } catch (e) {
-      debugPrint('Erro ao carregar a análise de renda: $e');
-      if (!mounted) return;
-      setState(() {
-        _erro = true;
-        _carregando = false;
-      });
-    }
-  }
-
-  String _moeda(num v) => 'R\$ ${v.toStringAsFixed(2)}';
-
-  String _data(dynamic v) {
-    final d = v is DateTime ? v : DateTime.tryParse('$v');
-    if (d == null) return '--/--/----';
-    return '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
-  }
-
-  Future<void> _adicionarCartao() async {
-    final novo = await Navigator.push<CardModel>(
-      context,
-      MaterialPageRoute(builder: (_) => const NewCardScreen()),
-    );
-
-    if (novo != null) {
-      setState(() => _cartoesManuais.add(novo));
-      // desliza até o cartão recém-adicionado
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (_pageController.hasClients) {
-          _pageController.animateToPage(
-            _cartoes.length - 1,
-            duration: const Duration(milliseconds: 400),
-            curve: Curves.easeOut,
-          );
-        }
-      });
-    }
-  }
-
-  bool _combina(String busca, List<dynamic> campos) {
-    if (busca.isEmpty) return true;
-    return campos.any((c) => '$c'.toLowerCase().contains(busca));
-  }
+  String _moeda(double v) => 'R\$ ${v.toStringAsFixed(2)}';
 
   @override
   Widget build(BuildContext context) {
-    final cartoes = _cartoes;
-    final indice = cartoes.isEmpty
-        ? 0
-        : (_currentPage < cartoes.length ? _currentPage : cartoes.length - 1);
-
     return Container(
       color: ColorGreblu,
-      child: RefreshIndicator(
-        onRefresh: () => _carregar(forcar: true),
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          children: [
-            const SizedBox(height: 12),
-            _buildTabs(),
-            const SizedBox(height: 14),
+      child: ListView(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        children: [
+          const SizedBox(height: 12),
+          _buildTabs(),
+          const SizedBox(height: 14),
+          _buildBotoesAtalho(),
+          const SizedBox(height: 14),
+          // a aba Assinaturas já tem o próprio filtro, então esconde a busca
+          if (_selectedTab != 1) ...[
             _buildSearch(),
             const SizedBox(height: 16),
-            _buildCarrossel(cartoes),
-            const SizedBox(height: 16),
-            _buildBotaoAdicionar(),
-            const SizedBox(height: 16),
-            cartoes.isNotEmpty
-                ? _buildResumoCard(cartoes[indice])
-                : _buildResumoVazio(),
-            const SizedBox(height: 20),
-            _buildConteudoAba(),
-            const SizedBox(height: 30),
+          ],
+          if (_selectedTab == 0)
+            ..._buildParcelamentos()
+          else if (_selectedTab == 1)
+            const SubscriptionsScreen()
+          else
+            _buildEmBreve('Transações'),
+          const SizedBox(height: 30),
+        ],
+      ),
+    );
+  }
+
+  // conteúdo da aba Parcelamentos
+  List<Widget> _buildParcelamentos() {
+    return [
+      _buildCarrossel(),
+      const SizedBox(height: 16),
+      _cartoes.isNotEmpty
+          ? _buildResumoCard(_cartoes[_currentPage])
+          : _buildResumoVazio(),
+    ];
+  }
+
+  // placeholder para a aba que ainda não existe
+  Widget _buildEmBreve(String titulo) {
+    return GlassCard(
+      padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 16),
+      child: SizedBox(
+        width: double.infinity,
+        child: Center(
+          child: Text(
+            '$titulo em breve',
+            style: GoogleFonts.poppins(
+              color: ColorWhite.withOpacity(0.8),
+              fontSize: 14,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ---------- Botões de atalho (Meus limites / Entradas do mês) ----------
+  Widget _buildBotoesAtalho() {
+    return Row(
+      children: [
+        Expanded(
+          child: _botaoAcao(
+            icone: Icons.speed_outlined,
+            texto: 'Meus limites',
+            onTap: _abrirMeusLimites,
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _botaoAcao(
+            icone: Icons.trending_up_outlined,
+            texto: 'Entradas do mês',
+            onTap: _abrirEntradasDoMes,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _botaoAcao({
+    required IconData icone,
+    required String texto,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+        decoration: BoxDecoration(
+          color: ColorWhite.withOpacity(0.08),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: ColorWhite.withOpacity(0.3)),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icone, size: 18, color: ColorWhite),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                texto,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.poppins(
+                  color: ColorWhite,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
           ],
         ),
       ),
     );
+  }
+
+ // ---------- Meus limites ----------
+Future<void> _abrirMeusLimites() async {
+  mostrarPopupAnimado(
+    context: context,
+    builder: (dialogContext) {
+      return FutureBuilder<List<dynamic>>(
+        future: pluggyService.buscarContas(),
+        builder: (context, snapshot) {
+          final contasCredito = (snapshot.data ?? [])
+              .where((c) => c['type'] == 'CREDIT' && c['creditData'] != null)
+              .toList();
+
+          return PopupBranco(
+            titulo: 'Meus limites',
+            children: [
+              if (snapshot.connectionState == ConnectionState.waiting)
+                Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 20),
+                    child: CircularProgressIndicator(color: ColorGreblu),
+                  ),
+                )
+              else if (contasCredito.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Text(
+                    'Nenhum cartão de crédito conectado ainda.',
+                    style: estiloTextoPopup,
+                  ),
+                )
+              else
+                ...contasCredito.map((conta) {
+                  final credito = conta['creditData'] ?? {};
+                  final limite = (credito['creditLimit'] ?? 0).toDouble();
+                  final disponivel =
+                      (credito['availableCreditLimit'] ?? 0).toDouble();
+                  final usado = limite - disponivel;
+                  final percentualUsado =
+                      limite > 0 ? (usado / limite).clamp(0.0, 1.0) : 0.0;
+
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: CaixaPopup(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            conta['name'] ?? 'Cartão',
+                            style: estiloTextoPopup
+                                .copyWith(fontWeight: FontWeight.w600),
+                          ),
+                          const SizedBox(height: 8),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(6),
+                            child: LinearProgressIndicator(
+                              value: percentualUsado,
+                              minHeight: 6,
+                              backgroundColor:
+                                  ColorGreblu.withValues(alpha: 0.2),
+                              color: ColorGreblu,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Usado: R\$ ${usado.toStringAsFixed(2)}  •  Disponível: R\$ ${disponivel.toStringAsFixed(2)}',
+                            style: estiloTextoPopup,
+                          ),
+                          Text(
+                            'Limite total: R\$ ${limite.toStringAsFixed(2)}',
+                            style: estiloTextoPopup,
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }),
+            ],
+          );
+        },
+      );
+    },
+  );
+}
+
+  // ---------- Entradas do mês ----------
+Future<void> _abrirEntradasDoMes() async {
+  mostrarPopupAnimado(
+    context: context,
+    builder: (dialogContext) {
+      return FutureBuilder<double>(
+        future: _calcularEntradasDoMes(),
+        builder: (context, snapshot) {
+          return PopupBranco(
+            titulo: 'Entradas do mês',
+            children: [
+              Text(
+                'Soma de todas as transações de crédito (entradas) do mês atual, em todas as contas conectadas.',
+                style: estiloTextoPopup.copyWith(fontSize: 12),
+              ),
+              const SizedBox(height: 16),
+              if (snapshot.connectionState == ConnectionState.waiting)
+                Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 20),
+                    child: CircularProgressIndicator(color: ColorGreblu),
+                  ),
+                )
+              else
+                CaixaPopup(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text('Total no mês', style: estiloTextoPopup),
+                      Text(
+                        'R\$ ${(snapshot.data ?? 0).toStringAsFixed(2)}',
+                        style: estiloTextoPopup
+                            .copyWith(fontWeight: FontWeight.w600),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          );
+        },
+      );
+    },
+  );
+}
+
+  Future<double> _calcularEntradasDoMes() async {
+    double total = 0;
+    final hoje = DateTime.now();
+
+    try {
+      final contas = await pluggyService.buscarContas();
+
+      for (final conta in contas) {
+        final accountId = conta['id'].toString();
+        final transacoes = await pluggyService.buscarTransacoes(accountId);
+
+        for (final t in transacoes) {
+          final dataStr = t['date'];
+          final valor = (t['amount'] ?? 0).toDouble();
+
+          if (dataStr == null || valor <= 0) continue;
+
+          try {
+            final data = DateTime.parse(dataStr);
+            if (data.year == hoje.year && data.month == hoje.month) {
+              total += valor;
+            }
+          } catch (_) {
+            // data em formato inesperado, ignora essa transação
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint('Erro ao calcular entradas do mês: $e');
+    }
+
+    return total;
   }
 
   // ---------- Abas ----------
@@ -169,10 +332,10 @@ class _IncomeScreenState extends State<IncomeScreen> {
               margin: EdgeInsets.only(right: i == _tabs.length - 1 ? 0 : 8),
               padding: const EdgeInsets.symmetric(vertical: 9),
               decoration: BoxDecoration(
-                color: ColorWhite.withValues(alpha: selected ? 0.25 : 0.08),
+                color: ColorWhite.withOpacity(selected ? 0.25 : 0.08),
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
-                  color: ColorWhite.withValues(alpha: selected ? 0.6 : 0.25),
+                  color: ColorWhite.withOpacity(selected ? 0.6 : 0.25),
                 ),
               ),
               alignment: Alignment.center,
@@ -198,27 +361,25 @@ class _IncomeScreenState extends State<IncomeScreen> {
         Expanded(
           child: TextField(
             controller: _searchController,
-            onChanged: (_) => setState(() {}),
             style: GoogleFonts.poppins(color: ColorWhite, fontSize: 13),
             decoration: InputDecoration(
-              hintText: _hints[_selectedTab],
+              hintText: 'Buscar parcelas',
               hintStyle: GoogleFonts.poppins(
-                color: ColorWhite.withValues(alpha: 0.6),
+                color: ColorWhite.withOpacity(0.6),
                 fontSize: 13,
               ),
-              prefixIcon:
-                  Icon(Icons.search, color: ColorWhite.withValues(alpha: 0.8)),
+              prefixIcon: Icon(Icons.search, color: ColorWhite.withOpacity(0.8)),
               isDense: true,
               filled: true,
-              fillColor: ColorWhite.withValues(alpha: 0.12),
+              fillColor: ColorWhite.withOpacity(0.12),
               contentPadding: const EdgeInsets.symmetric(vertical: 12),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: ColorWhite.withValues(alpha: 0.3)),
+                borderSide: BorderSide(color: ColorWhite.withOpacity(0.3)),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: ColorWhite.withValues(alpha: 0.7)),
+                borderSide: BorderSide(color: ColorWhite.withOpacity(0.7)),
               ),
             ),
           ),
@@ -235,53 +396,33 @@ class _IncomeScreenState extends State<IncomeScreen> {
   }
 
   // ---------- Carrossel de cartões ----------
-  Widget _buildCarrossel(List<CardModel> cartoes) {
-    if (_carregando && _dados == null) {
-      return const SizedBox(
+  Widget _buildCarrossel() {
+    if (_cartoes.isEmpty) {
+      return SizedBox(
         height: 170,
-        child: Center(child: CircularProgressIndicator()),
-      );
-    }
-
-    if (cartoes.isEmpty) {
-      return GestureDetector(
-        onTap: _adicionarCartao,
-        child: SizedBox(
-          height: 170,
-          child: GlassCard(
-            padding: const EdgeInsets.all(16),
-            child: SizedBox(
-              width: double.infinity,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.credit_card_outlined,
-                      size: 36, color: ColorWhite.withValues(alpha: 0.7)),
-                  const SizedBox(height: 8),
-                  Text(
-                    _erro ? 'Não foi possível carregar' : 'Nenhum cartão cadastrado',
-                    style: GoogleFonts.poppins(
-                      color: ColorWhite.withValues(alpha: 0.8),
-                      fontSize: 14,
-                    ),
+        child: GlassCard(
+          padding: const EdgeInsets.all(16),
+          child: SizedBox(
+            width: double.infinity,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.credit_card_outlined,
+                    size: 36, color: ColorWhite.withOpacity(0.7)),
+                const SizedBox(height: 8),
+                Text(
+                  'Nenhum cartão cadastrado',
+                  style: GoogleFonts.poppins(
+                    color: ColorWhite.withOpacity(0.8),
+                    fontSize: 14,
                   ),
-                  Text(
-                    _erro ? 'Puxe para baixo para tentar de novo' : 'Toque para adicionar',
-                    style: GoogleFonts.poppins(
-                      color: ColorWhite.withValues(alpha: 0.5),
-                      fontSize: 12,
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
       );
     }
-
-    final ativoAtual =
-        _currentPage < cartoes.length ? _currentPage : cartoes.length - 1;
 
     return Column(
       children: [
@@ -289,26 +430,26 @@ class _IncomeScreenState extends State<IncomeScreen> {
           height: 170,
           child: PageView.builder(
             controller: _pageController,
-            itemCount: cartoes.length,
+            itemCount: _cartoes.length,
             onPageChanged: (i) => setState(() => _currentPage = i),
             itemBuilder: (_, i) => Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: _buildCartaoItem(cartoes[i]),
+              child: _buildCartaoItem(_cartoes[i]),
             ),
           ),
         ),
         const SizedBox(height: 10),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
-          children: List.generate(cartoes.length, (i) {
-            final ativo = i == ativoAtual;
+          children: List.generate(_cartoes.length, (i) {
+            final ativo = i == _currentPage;
             return AnimatedContainer(
               duration: const Duration(milliseconds: 250),
               margin: const EdgeInsets.symmetric(horizontal: 3),
               width: ativo ? 18 : 7,
               height: 7,
               decoration: BoxDecoration(
-                color: ColorWhite.withValues(alpha: ativo ? 0.9 : 0.35),
+                color: ColorWhite.withOpacity(ativo ? 0.9 : 0.35),
                 borderRadius: BorderRadius.circular(4),
               ),
             );
@@ -337,10 +478,8 @@ class _IncomeScreenState extends State<IncomeScreen> {
             const SizedBox(height: 2),
             Text(
               '${c.nome} •••• ${c.final4}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: GoogleFonts.poppins(
-                color: ColorWhite.withValues(alpha: 0.7),
+                color: ColorWhite.withOpacity(0.7),
                 fontSize: 12,
               ),
             ),
@@ -367,36 +506,6 @@ class _IncomeScreenState extends State<IncomeScreen> {
     );
   }
 
-  // ---------- Botão adicionar cartão ----------
-  Widget _buildBotaoAdicionar() {
-    return GestureDetector(
-      onTap: _adicionarCartao,
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: ColorWhite.withValues(alpha: 0.3)),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.add, size: 18, color: ColorWhite),
-            const SizedBox(width: 6),
-            Text(
-              'Adicionar cartão',
-              style: GoogleFonts.poppins(
-                color: ColorWhite,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   // ---------- Resumo do cartão selecionado ----------
   Widget _buildResumoCard(CardModel c) {
     final hoje = DateTime.now();
@@ -414,21 +523,17 @@ class _IncomeScreenState extends State<IncomeScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Expanded(
-                child: Text(
-                  c.nome,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.poppins(
-                    color: ColorWhite.withValues(alpha: 0.7),
-                    fontSize: 13,
-                  ),
+              Text(
+                c.nome,
+                style: GoogleFonts.poppins(
+                  color: ColorWhite.withOpacity(0.7),
+                  fontSize: 13,
                 ),
               ),
               Text(
                 '${_meses[hoje.month - 1]} - ${hoje.year}',
                 style: GoogleFonts.poppins(
-                  color: ColorWhite.withValues(alpha: 0.7),
+                  color: ColorWhite.withOpacity(0.7),
                   fontSize: 13,
                 ),
               ),
@@ -458,7 +563,7 @@ class _IncomeScreenState extends State<IncomeScreen> {
             child: LinearProgressIndicator(
               value: pct,
               minHeight: 6,
-              backgroundColor: ColorWhite.withValues(alpha: 0.2),
+              backgroundColor: ColorWhite.withOpacity(0.2),
               valueColor: AlwaysStoppedAnimation<Color>(ColorWhite),
             ),
           ),
@@ -472,14 +577,14 @@ class _IncomeScreenState extends State<IncomeScreen> {
                   CrossAxisAlignment.end),
             ],
           ),
-          Divider(height: 28, color: ColorWhite.withValues(alpha: 0.2)),
+          Divider(height: 28, color: ColorWhite.withOpacity(0.2)),
           Center(
             child: Column(
               children: [
                 Text(
                   'Próximo vencimento',
                   style: GoogleFonts.poppins(
-                    color: ColorWhite.withValues(alpha: 0.7),
+                    color: ColorWhite.withOpacity(0.7),
                     fontSize: 13,
                   ),
                 ),
@@ -515,14 +620,14 @@ class _IncomeScreenState extends State<IncomeScreen> {
               Text(
                 '—',
                 style: GoogleFonts.poppins(
-                  color: ColorWhite.withValues(alpha: 0.7),
+                  color: ColorWhite.withOpacity(0.7),
                   fontSize: 13,
                 ),
               ),
               Text(
                 '${_meses[hoje.month - 1]} - ${hoje.year}',
                 style: GoogleFonts.poppins(
-                  color: ColorWhite.withValues(alpha: 0.7),
+                  color: ColorWhite.withOpacity(0.7),
                   fontSize: 13,
                 ),
               ),
@@ -552,7 +657,7 @@ class _IncomeScreenState extends State<IncomeScreen> {
             child: LinearProgressIndicator(
               value: 0,
               minHeight: 6,
-              backgroundColor: ColorWhite.withValues(alpha: 0.2),
+              backgroundColor: ColorWhite.withOpacity(0.2),
               valueColor: AlwaysStoppedAnimation<Color>(ColorWhite),
             ),
           ),
@@ -564,14 +669,14 @@ class _IncomeScreenState extends State<IncomeScreen> {
               _buildValorLabel('R\$ 0.00', 'Disponível', CrossAxisAlignment.end),
             ],
           ),
-          Divider(height: 28, color: ColorWhite.withValues(alpha: 0.2)),
+          Divider(height: 28, color: ColorWhite.withOpacity(0.2)),
           Center(
             child: Column(
               children: [
                 Text(
                   'Próximo vencimento',
                   style: GoogleFonts.poppins(
-                    color: ColorWhite.withValues(alpha: 0.7),
+                    color: ColorWhite.withOpacity(0.7),
                     fontSize: 13,
                   ),
                 ),
@@ -608,230 +713,11 @@ class _IncomeScreenState extends State<IncomeScreen> {
         Text(
           label,
           style: GoogleFonts.poppins(
-            color: ColorWhite.withValues(alpha: 0.6),
+            color: ColorWhite.withOpacity(0.6),
             fontSize: 12,
           ),
         ),
       ],
-    );
-  }
-
-  // ---------- Conteúdo da aba selecionada ----------
-  Widget _buildConteudoAba() {
-    final dados = _dados;
-
-    if (dados == null) {
-      return _vazio(_carregando ? 'Carregando...' : 'Sem dados para mostrar.');
-    }
-    if (dados.contas.isEmpty) {
-      return _vazio('Conecte um banco na tela inicial para ver seus dados.');
-    }
-
-    final busca = _searchController.text.trim().toLowerCase();
-
-    switch (_selectedTab) {
-      case 0:
-        return _buildParcelamentos(
-          dados.parcelamentos
-              .where((p) => _combina(busca, [p['nome'], p['conta']]))
-              .toList(),
-        );
-      case 1:
-        return Column(
-          children: [
-            SubscriptionsTab(
-              assinaturas: dados.assinaturas
-                  .where((a) => _combina(busca, [a['nome'], a['conta']]))
-                  .toList(),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Estimativa: gastos com a mesma descrição e valor parecido em meses diferentes.',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.poppins(
-                color: ColorWhite.withValues(alpha: 0.55),
-                fontSize: 11,
-              ),
-            ),
-          ],
-        );
-      default:
-        return _buildTransacoes(
-          dados.todasTransacoes
-              .where((t) => _combina(busca, [t['description'], t['_conta']]))
-              .take(40)
-              .toList(),
-        );
-    }
-  }
-
-  Widget _vazio(String texto) {
-    return GlassCard(
-      child: SizedBox(
-        width: double.infinity,
-        child: Text(
-          texto,
-          textAlign: TextAlign.center,
-          style: GoogleFonts.poppins(
-            color: ColorWhite.withValues(alpha: 0.7),
-            fontSize: 13,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildParcelamentos(List<Map<String, dynamic>> lista) {
-    if (lista.isEmpty) return _vazio('Nenhum parcelamento encontrado.');
-
-    final restanteTotal =
-        lista.fold<double>(0, (s, p) => s + (p['restante'] as double));
-
-    return Column(
-      children: [
-        GlassCard(
-          child: SizedBox(
-            width: double.infinity,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Total a pagar nas próximas parcelas',
-                  style: GoogleFonts.poppins(
-                    color: ColorWhite.withValues(alpha: 0.7),
-                    fontSize: 13,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  _moeda(restanteTotal),
-                  style: GoogleFonts.poppins(
-                    color: ColorWhite,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        ...lista.map((p) {
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: GlassCard(
-              padding: const EdgeInsets.all(14),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${p['nome']}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.poppins(
-                            color: ColorWhite,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        Text(
-                          'Parcela ${p['parcelaAtual']} de ${p['totalParcelas']} • ${p['conta']}',
-                          style: GoogleFonts.poppins(
-                            color: ColorWhite.withValues(alpha: 0.6),
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        _moeda(p['valorParcela'] as double),
-                        style: GoogleFonts.poppins(
-                          color: ColorWhite,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      Text(
-                        'Restam ${_moeda(p['restante'] as double)}',
-                        style: GoogleFonts.poppins(
-                          color: ColorWhite.withValues(alpha: 0.6),
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          );
-        }),
-      ],
-    );
-  }
-
-  Widget _buildTransacoes(List<Map<String, dynamic>> lista) {
-    if (lista.isEmpty) return _vazio('Nenhuma transação encontrada.');
-
-    return Column(
-      children: lista.map((t) {
-        final despesa = FinanceSnapshot.ehDespesa(t);
-        final valor = FinanceSnapshot.numero(t['amount']).abs();
-
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: GlassCard(
-            padding: const EdgeInsets.all(14),
-            child: Row(
-              children: [
-                Icon(
-                  despesa ? Icons.arrow_upward : Icons.arrow_downward,
-                  color: ColorWhite,
-                  size: 20,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${t['description'] ?? 'Transação'}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.poppins(
-                          color: ColorWhite,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      Text(
-                        '${_data(t['date'])} • ${t['_conta']}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.poppins(
-                          color: ColorWhite.withValues(alpha: 0.6),
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  '${despesa ? '-' : '+'}${_moeda(valor)}',
-                  style: GoogleFonts.poppins(
-                    color: ColorWhite,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      }).toList(),
     );
   }
 }

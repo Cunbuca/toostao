@@ -4,8 +4,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../Constants/Colors.dart';
 import '../Constants/TextStyles.dart';
 import '../Widgets/GlassCard.dart';
-import '../Services/PluggyServicesDART.dart';
-import 'ConnectBankScreen.dart';
 import 'SendCode.dart';
 import 'EnterScreen.dart';
 
@@ -17,8 +15,6 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  final PluggyService pluggyService = PluggyService();
-
   Future<void> _trocarSenha() async {
     Navigator.push(
       context,
@@ -40,111 +36,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context,
       MaterialPageRoute(builder: (context) => const EnterScreen()),
       (route) => false,
-    );
-  }
-
-  Future<void> _adicionarBanco() async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const ConnectBankScreen()),
-    );
-    // volta e não precisa recarregar nada aqui — quem mostra a lista
-    // (ProfileScreen/HomePage) já busca de novo sozinho ao reabrir.
-  }
-
-  Future<void> _abrirDesconectarBanco() async {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: ColorBlackGreen,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      isScrollControlled: true,
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (context, setModalState) {
-            return FutureBuilder<List<dynamic>>(
-              future: pluggyService.buscarBancosVinculados(),
-              builder: (context, snapshot) {
-                return Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Desconectar banco', style: AppTextStyles.subtitle2),
-                      const SizedBox(height: 16),
-                      if (snapshot.connectionState == ConnectionState.waiting)
-                        const Center(
-                          child: Padding(
-                            padding: EdgeInsets.symmetric(vertical: 20),
-                            child: CircularProgressIndicator(),
-                          ),
-                        )
-                      else if (!snapshot.hasData || snapshot.data!.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          child: Text(
-                            'Nenhum banco vinculado ainda.',
-                            style: AppTextStyles.text1,
-                          ),
-                        )
-                      else
-                        ...snapshot.data!.map((banco) {
-                          return Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 6),
-                            child: GlassCard(
-                              child: Row(
-                                children: [
-                                  Icon(Icons.account_balance, color: ColorWhite),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Text(
-                                      banco['name'] ?? 'Banco conectado',
-                                      style: AppTextStyles.text1,
-                                    ),
-                                  ),
-                                  TextButton(
-                                    onPressed: () async {
-                                      final removido = await pluggyService
-                                          .desconectarBanco(banco['itemId']);
-
-                                      if (!mounted) return;
-
-                                      if (removido) {
-                                        Navigator.pop(context);
-                                        ScaffoldMessenger.of(context).showSnackBar(
-                                          const SnackBar(
-                                            content: Text('Banco desconectado.'),
-                                          ),
-                                        );
-                                      } else {
-                                        ScaffoldMessenger.of(context).showSnackBar(
-                                          const SnackBar(
-                                            content: Text(
-                                                'Não foi possível desconectar. Tente de novo.'),
-                                          ),
-                                        );
-                                      }
-                                    },
-                                    child: const Text(
-                                      'Desconectar',
-                                      style: TextStyle(color: Colors.redAccent),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        }),
-                    ],
-                  ),
-                );
-              },
-            );
-          },
-        );
-      },
     );
   }
 
@@ -208,7 +99,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
               ),
-              Icon(Icons.chevron_right, color: corSeta ?? ColorWhite.withValues(alpha: 0.5)),
+              Icon(Icons.chevron_right,
+                  color: corSeta ?? ColorWhite.withValues(alpha: 0.5)),
             ],
           ),
         ),
@@ -220,48 +112,60 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: ColorGreblu,
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF79CFCB),
-        elevation: 0,
-        title: Text(
-          'Configurações',
-          style: AppTextStyles.subtitle2.copyWith(color: Colors.black),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Column(
+            children: [
+              const SizedBox(height: 12),
+
+              // CABEÇALHO: botão voltar + título (sem barra colorida)
+              Row(
+                children: [
+                  IconButton(
+                    icon: Icon(Icons.arrow_back, color: ColorWhite),
+                    onPressed: () => Navigator.pop(context),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    'Configurações',
+                    style: AppTextStyles.subtitle2,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+
+              Expanded(
+                child: ListView(
+                  padding: EdgeInsets.zero,
+                  children: [
+                    _opcao(
+                      icone: Icons.lock_outline,
+                      titulo: 'Trocar senha',
+                      onTap: _trocarSenha,
+                    ),
+                    _opcao(
+                      icone: Icons.info_outline,
+                      titulo: 'Sobre o app',
+                      onTap: _abrirSobreOApp,
+                    ),
+                    const SizedBox(height: 20),
+                    _opcao(
+                      icone: Icons.logout,
+                      titulo: 'Sair da conta',
+                      onTap: _sairDaConta,
+                      corSeta: Colors.redAccent,
+                      corIcone: Colors.redAccent,
+                      corTexto: Colors.redAccent,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
-        iconTheme: const IconThemeData(color: Colors.black),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          _opcao(
-            icone: Icons.add_circle_outline,
-            titulo: 'Adicionar outro banco',
-            onTap: _adicionarBanco,
-          ),
-          _opcao(
-            icone: Icons.link_off,
-            titulo: 'Desconectar banco',
-            onTap: _abrirDesconectarBanco,
-          ),
-          _opcao(
-            icone: Icons.lock_outline,
-            titulo: 'Trocar senha',
-            onTap: _trocarSenha,
-          ),
-          _opcao(
-            icone: Icons.info_outline,
-            titulo: 'Sobre o app',
-            onTap: _abrirSobreOApp,
-          ),
-          const SizedBox(height: 20),
-          _opcao(
-            icone: Icons.logout,
-            titulo: 'Sair da conta',
-            onTap: _sairDaConta,
-            corSeta: Colors.redAccent,
-            corIcone: Colors.redAccent,
-            corTexto: Colors.redAccent,
-          ),
-        ],
       ),
     );
   }

@@ -1,9 +1,11 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../Constants/Colors.dart';
 import '../Constants/TextStyles.dart';
 import '../Widgets/GlassCard.dart';
 import '../Services/PluggyServicesDART.dart';
+import '../Services/FotoPerfil.dart';
 import 'ConnectBankScreen.dart';
 import 'TransactionsPage.dart';
 import 'package:rive_animated_icon/rive_animated_icon.dart';
@@ -15,6 +17,9 @@ import '../Widgets/AutoPlayRiveIcon.dart';
 /// Saudação com avatar + nome de quem está logado, cards em efeito
 /// vidro fosco e carrossel que gira sozinho mas é arrastável, com os
 /// dados vindos de verdade da Pluggy (saldo, gastos de hoje, contas).
+///
+/// O avatar mostra a foto de perfil (FotoPerfil) e pode ser tocado
+/// para trocar a foto direto daqui.
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
@@ -37,6 +42,7 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     _carregarNomeUsuario();
+    FotoPerfil.carregar();
     carregarDados();
   }
 
@@ -177,6 +183,47 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  /// Avatar com a foto de perfil. Toque = escolher outra foto da galeria.
+  Widget _buildAvatar() {
+    return ValueListenableBuilder<Uint8List?>(
+      valueListenable: FotoPerfil.notifier,
+      builder: (context, foto, _) {
+        return GestureDetector(
+          onTap: FotoPerfil.escolher,
+          child: Stack(
+            children: [
+              CircleAvatar(
+                radius: 40,
+                backgroundColor: ColorWhite.withOpacity(0.15),
+                backgroundImage: foto != null ? MemoryImage(foto) : null,
+                child: foto == null
+                    ? Icon(Icons.person, color: ColorWhite, size: 40)
+                    : null,
+              ),
+              Positioned(
+                right: 0,
+                bottom: 0,
+                child: Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: ColorWhite,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: ColorGreblu, width: 2),
+                  ),
+                  child: const Icon(
+                    Icons.camera_alt,
+                    size: 14,
+                    color: Colors.black87,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -196,29 +243,19 @@ class _HomePageState extends State<HomePage> {
                       ),
                     ),
 
-                    // SAUDAÇÃO — avatar (placeholder até a tela de perfil
-                    // do seu colega estar pronta) + nome de quem está logado,
-                    // centralizado e grande, ocupando o espaço que a moeda
-                    // ocupava antes
+                    // SAUDAÇÃO — foto de perfil (toque para trocar) + nome
+                    // de quem está logado, centralizado e grande
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 24),
                       child: Center(
                         child: Column(
                           children: [
-                            CircleAvatar(
-                              radius: 40,
-                              backgroundColor: ColorWhite.withOpacity(0.15),
-                              child: Icon(
-                                Icons.person,
-                                color: ColorWhite,
-                                size: 40,
-                              ),
-                            ),
+                            _buildAvatar(),
                             const SizedBox(height: 14),
                             Text(
                               _nomeUsuario != null
-                                  ? 'Bem-vindo(a), $_nomeUsuario'
-                                  : 'Bem-vindo(a)',
+                                  ? 'Seja bem-vindo!, $_nomeUsuario'
+                                  : 'Seja bem-vindo!',
                               textAlign: TextAlign.center,
                               style: GoogleFonts.poppins(
                                 color: ColorWhite,
@@ -429,7 +466,8 @@ class _HomePageState extends State<HomePage> {
                                       color: ColorWhite.withOpacity(0.1),
                                       borderRadius: BorderRadius.circular(12),
                                     ),
-                                    child: _logoDoBanco(conta['itemId']?.toString()),
+                                    child: _logoDoBanco(
+                                        conta['itemId']?.toString()),
                                   ),
                                   const SizedBox(width: 16),
                                   Expanded(

@@ -6,6 +6,7 @@ import '../Constants/Colors.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import '../Constants/ApiConfig.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -20,12 +21,10 @@ class _LoginScreenState extends State<LoginScreen> {
 
   bool senhaVisivel = false;
 
-  String apiBase = 'https://toostaoapi.vercel.app';
-
   Future<void> login() async {
     final prefs = await SharedPreferences.getInstance();
     final response = await http.post(
-      Uri.parse('$apiBase/Controller/login'),
+      Uri.parse(ApiConfig.url('/Controller/login')),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({
         'email': emailController.text.trim(),
@@ -50,6 +49,12 @@ class _LoginScreenState extends State<LoginScreen> {
       await prefs.setString('email', emailController.text.trim());
       if (dados['user_id'] != null) {
         await prefs.setString('user_id', dados['user_id'].toString());
+      }
+      if (dados['username'] != null) {
+        await prefs.setString('username', dados['username'].toString());
+      }
+      if (dados['name'] != null) {
+        await prefs.setString('name', dados['name'].toString());
       }
       if (!mounted) return;
       Navigator.pushReplacement(

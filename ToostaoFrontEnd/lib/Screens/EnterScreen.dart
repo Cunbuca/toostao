@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'LoginScreen.dart';
+import '../Services/FinanceData.dart';
+import '../Services/UserSession.dart';
 
 class EnterScreen extends StatefulWidget {
   const EnterScreen({super.key});
@@ -11,21 +13,55 @@ class EnterScreen extends StatefulWidget {
 
 class _EnterScreenState extends State<EnterScreen> {
   String nomeUsuario = 'Usuário';
+  double? rendaHoje;   // null = ainda sem dados
+  double? gastosHoje;
 
   @override
   void initState() {
     super.initState();
     carregarNome();
+    FinanceData.versao.addListener(carregarRelatorio);
+  }
+
+  @override
+  void dispose() {
+    FinanceData.versao.removeListener(carregarRelatorio);
+    super.dispose();
   }
 
   Future<void> carregarNome() async {
-    final prefs = await SharedPreferences.getInstance();
-    final nome = prefs.getString('usuario');
-    if (nome != null && nome.isNotEmpty) {
-      setState(() {
-        nomeUsuario = nome;
-      });
+    final nome = await UserSession.nomeDeUsuario();
+    if (!mounted) return;
+    if (nome.isNotEmpty) {
+      setState(() => nomeUsuario = nome);
     }
+  }
+
+  Future<void> carregarRelatorio() async {
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString('token');
+    if (token == null || token.isEmpty) return; // sem sessão: mantém "—"
+
+    try {
+      final dados = await FinanceData.carregar();
+      final hoje = DateTime.now();
+      if (!mounted) return;
+      setState(() {
+        rendaHoje = dados.entradasDoDia(hoje);
+        gastosHoje = dados.gastosDoDia(hoje);
+      });
+    } catch (_) {}
+    
+  }
+
+  String _moeda(double? v) =>
+      v == null ? '—' : 'R\$ ${v.toStringAsFixed(2).replaceAll('.', ',')}';
+
+  String _saudacao() {
+    final h = DateTime.now().hour;
+    if (h < 12) return 'Bom dia';
+    if (h < 18) return 'Boa tarde';
+    return 'Boa noite';
   }
 
   @override
@@ -74,7 +110,7 @@ class _EnterScreenState extends State<EnterScreen> {
                       const Expanded(child: Divider(color: Colors.white, thickness: 4)),
                       const SizedBox(width: 20),
                       Text(
-                        "Bom dia,\n$nomeUsuario!",
+                        "${_saudacao()},\n$nomeUsuario!",
                         textAlign: TextAlign.center,
                         style: const TextStyle(
                           color: Colors.white,
@@ -109,24 +145,6 @@ class _EnterScreenState extends State<EnterScreen> {
 
                   const SizedBox(height: 32),
 
-                  const Column(
-                    children: [
-                      Text(
-                        "Relatório rápido de hoje:",
-                        style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
-                      ),
-                      SizedBox(height: 8),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: [
-                          Text("Renda: XX,XX", style: TextStyle(color: Colors.black)),
-                          Text("Gastos: XX,XX", style: TextStyle(color: Colors.black)),
-                        ],
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 40),
                   ],
                 ),
               ),

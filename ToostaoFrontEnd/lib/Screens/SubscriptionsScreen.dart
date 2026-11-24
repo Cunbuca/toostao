@@ -3,16 +3,16 @@ import 'package:google_fonts/google_fonts.dart';
 import '../Constants/Colors.dart';
 import '../Widgets/GlassCard.dart';
 
-class SubscriptionsTab extends StatefulWidget {
+class SubscriptionsScreen extends StatefulWidget {
   final List<Map<String, dynamic>> assinaturas;
 
-  const SubscriptionsTab({super.key, this.assinaturas = const []});
+  const SubscriptionsScreen({super.key, this.assinaturas = const []});
 
   @override
-  State<SubscriptionsTab> createState() => _SubscriptionsTabState();
+  State<SubscriptionsScreen> createState() => _SubscriptionsScreenState();
 }
 
-class _SubscriptionsTabState extends State<SubscriptionsTab> {
+class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
   static const _todasContas = 'Todas as contas';
   String _contaSelecionada = _todasContas;
 
@@ -38,32 +38,32 @@ class _SubscriptionsTabState extends State<SubscriptionsTab> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    // se a conta selecionada deixou de existir (ex: dados atualizados), volta pro "todas"
-    if (!_contas.contains(_contaSelecionada)) {
-      _contaSelecionada = _todasContas;
-    }
-
-    final lista = _filtradas;
-
-    return Column(
-      children: [
-        _buildResumoCard(lista),
-        const SizedBox(height: 16),
-        _buildFiltros(),
-        const SizedBox(height: 16),
-        if (lista.isEmpty)
-          _buildVazio()
-        else
-          ...lista.map(
-            (a) => Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: _buildItem(a),
-            ),
-          ),
-      ],
-    );
+Widget build(BuildContext context) {
+  // se a conta selecionada deixou de existir (ex: dados atualizados), volta pro "todas"
+  if (!_contas.contains(_contaSelecionada)) {
+    _contaSelecionada = _todasContas;
   }
+
+  final lista = _filtradas;
+
+  return Column(
+    children: [
+      _buildResumoCard(lista),
+      const SizedBox(height: 16),
+      _buildFiltros(),
+      const SizedBox(height: 16),
+      if (lista.isEmpty)
+        _buildVazio()
+      else
+        ...lista.map(
+          (a) => Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: _buildItem(a),
+          ),
+        ),
+    ],
+  );
+}
 
   // ---------- Resumo ----------
   Widget _buildResumoCard(List<Map<String, dynamic>> lista) {

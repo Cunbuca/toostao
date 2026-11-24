@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../Constants/Colors.dart';
+import '../Constants/TextStyles.dart';
 import '../Services/FinanceData.dart';
+import '../Services/PluggyServicesDART.dart';
 import '../Widgets/GlassCard.dart';
-import 'NewBankAccountScreen.dart';
+import 'ConnectBankScreen.dart';
+import '../Widgets/PopupAnimado.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// TELA "RITMO DE GASTOS"
 /// Sem AppBar/header próprio — vive dentro da "casca" (MainScreen) que já
@@ -11,8 +15,7 @@ import 'NewBankAccountScreen.dart';
 ///
 /// Dados:
 ///  - Contas e gastos: vêm da Pluggy (FinanceData), automaticamente.
-///  - Contas cadastradas à mão (NewBankAccountScreen): ficam só nesta sessão,
-///    ainda não existe endpoint para guardá-las no banco.
+///  - Novos bancos são conectados pela ConnectBankScreen.
 class ExpenseScreen extends StatefulWidget {
   const ExpenseScreen({super.key});
 
@@ -21,12 +24,11 @@ class ExpenseScreen extends StatefulWidget {
 }
 
 class _ExpenseScreenState extends State<ExpenseScreen> {
+  final PluggyService pluggyService = PluggyService();
+
   FinanceSnapshot? _dados;
   bool _carregando = true;
   bool _erro = false;
-
-  // Contas cadastradas manualmente (map devolvido pela NewBankAccountScreen).
-  final List<Map<String, String>> _contasManuais = [];
 
   @override
   void initState() {
@@ -35,7 +37,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     _carregar();
   }
 
-  // A bank was connected/disconnected: fetch everything again.
+  // Um banco foi conectado/desconectado: busca tudo de novo.
   void _aoInvalidar() => _carregar(forcar: true);
 
   Future<void> _carregar({bool forcar = false}) async {
@@ -63,23 +65,196 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     }
   }
 
-  Future<void> _adicionarConta() async {
-    final novaConta = await Navigator.push<Map<String, String>>(
+  // ------------------------------------------------------------ ações
+
+  /// Abre a tela para conectar outro banco e recarrega os dados ao voltar.
+  Future<void> _adicionarBanco() async {
+    await Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => const NewBankAccountScreen()),
+      MaterialPageRoute(builder: (_) => const ConnectBankScreen()),
     );
 
-    if (novaConta != null) {
-      setState(() => _contasManuais.add(novaConta));
-    }
+    if (!mounted) return;
+    _carregar(forcar: true);
   }
+
+  /// Lista os bancos vinculados (só visualização) em pop-up.
+  Future<void> _abrirBancosVinculados() async {
+    mostrarPopupAnimado(
+      context: context,
+      builder: (dialogContext) {
+        return FutureBuilder<List<dynamic>>(
+          future: pluggyService.buscarBancosVinculados(),
+          builder: (context, snapshot) {
+            return PopupBranco(
+              titulo: 'Bancos vinculados',
+              children: [
+                if (snapshot.connectionState == ConnectionState.waiting)
+                  Center(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 20),
+                      child: CircularProgressIndicator(color: ColorGreblu),
+                    ),
+                  )
+                else if (!snapshot.hasData || snapshot.data!.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Text(
+                      'Nenhum banco vinculado ainda.',
+                      style: estiloTextoPopup,
+                    ),
+                  )
+                else
+                  ...snapshot.data!.map((banco) {
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: CaixaPopup(
+                        child: Row(
+                          children: [
+                            if (banco['logoUrl'] != null)
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(8),
+                                child: Image.network(
+                                  banco['logoUrl'],
+                                  width: 32,
+                                  height: 32,
+                                  errorBuilder: (_, __, ___) => Icon(
+                                    Icons.account_balance,
+                                    color: ColorGreblu,
+                                  ),
+                                ),
+                              )
+                            else
+                              Icon(Icons.account_balance, color: ColorGreblu),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                banco['name'] ??
+                                    banco['nome'] ??
+                                    'Banco conectado',
+                                style: estiloTextoPopup,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  /// Abre o modal com os bancos vinculados para desconectar.
+  Future<void> _abrirDesconectarBanco() async {
+    await showModalBottomSheet(
+      context: context,
+      backgroundColor: ColorBlackGreen,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return FutureBuilder<List<dynamic>>(
+              future: pluggyService.buscarBancosVinculados(),
+              builder: (context, snapshot) {
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Desconectar banco', style: AppTextStyles.subtitle2),
+                      const SizedBox(height: 16),
+                      if (snapshot.connectionState == ConnectionState.waiting)
+                        const Center(
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(vertical: 20),
+                            child: CircularProgressIndicator(),
+                          ),
+                        )
+                      else if (!snapshot.hasData || snapshot.data!.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          child: Text(
+                            'Nenhum banco vinculado ainda.',
+                            style: AppTextStyles.text1,
+                          ),
+                        )
+                      else
+                        ...snapshot.data!.map((banco) {
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 6),
+                            child: GlassCard(
+                              child: Row(
+                                children: [
+                                  Icon(Icons.account_balance,
+                                      color: ColorWhite),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Text(
+                                      banco['name'] ?? 'Banco conectado',
+                                      style: AppTextStyles.text1,
+                                    ),
+                                  ),
+                                  TextButton(
+                                    onPressed: () async {
+                                      final removido = await pluggyService
+                                          .desconectarBanco(banco['itemId']);
+
+                                      if (!mounted) return;
+
+                                      if (removido) {
+                                        Navigator.pop(sheetContext);
+                                        ScaffoldMessenger.of(this.context)
+                                            .showSnackBar(
+                                          const SnackBar(
+                                            content:
+                                                Text('Banco desconectado.'),
+                                          ),
+                                        );
+                                      } else {
+                                        ScaffoldMessenger.of(this.context)
+                                            .showSnackBar(
+                                          const SnackBar(
+                                            content: Text(
+                                                'Não foi possível desconectar. Tente de novo.'),
+                                          ),
+                                        );
+                                      }
+                                    },
+                                    child: const Text(
+                                      'Desconectar',
+                                      style: TextStyle(color: Colors.redAccent),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }),
+                    ],
+                  ),
+                );
+              },
+            );
+          },
+        );
+      },
+    );
+
+    if (!mounted) return;
+    _carregar(forcar: true); // atualiza a tela depois de fechar o modal
+  }
+
+  // ----------------------------------------------------------- helpers
 
   String _moeda(double v) => 'R\$ ${v.toStringAsFixed(2)}';
-
-  double _valorManual(String s) {
-    final limpo = s.replaceAll(RegExp(r'[^0-9,.\-]'), '').replaceAll(',', '.');
-    return double.tryParse(limpo) ?? 0;
-  }
 
   List<double> _acumulado(List<double> diario, {int? ate}) {
     final n = ate ?? diario.length;
@@ -270,11 +445,11 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
 
   Widget _buildContasCorrentesCard() {
     final dados = _dados;
-    final contasPluggy = dados?.contasCorrentes ?? const <Map<String, dynamic>>[];
+    final contasPluggy =
+        dados?.contasCorrentes ?? const <Map<String, dynamic>>[];
 
-    final total = (dados?.saldoContasCorrentes ?? 0) +
-        _contasManuais.fold<double>(0, (s, c) => s + _valorManual(c['valor'] ?? ''));
-    final quantidade = contasPluggy.length + _contasManuais.length;
+    final total = dados?.saldoContasCorrentes ?? 0;
+    final quantidade = contasPluggy.length;
 
     return GlassCard(
       padding: const EdgeInsets.all(16),
@@ -315,44 +490,28 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
               );
             }),
 
-            // Contas cadastradas manualmente
-            ..._contasManuais.map((conta) {
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: _buildContaItem(
-                  banco: conta['banco'] ?? 'Banco cadastrado',
-                  tipo: conta['tipo'] ?? 'Conta Corrente',
-                  valor: conta['valor'] ?? _moeda(0),
-                ),
-              );
-            }),
+            // Conectar outro banco (Pluggy)
+            _botaoAcao(
+              icone: Icons.add_circle_outline,
+              texto: 'Adicionar outro banco',
+              onTap: _adicionarBanco,
+            ),
+            const SizedBox(height: 10),
 
-            // BOTÃO ADICIONAR CONTA — logo abaixo das contas cadastradas
-            GestureDetector(
-              onTap: _adicionarConta,
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: ColorWhite.withValues(alpha: 0.3)),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.add, size: 18, color: ColorWhite),
-                    const SizedBox(width: 6),
-                    Text(
-                      'Adicionar conta',
-                      style: GoogleFonts.poppins(
-                        color: ColorWhite,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+            // Bancos vinculados (só visualização)
+            _botaoAcao(
+              icone: Icons.account_balance_outlined,
+              texto: 'Bancos vinculados',
+              onTap: _abrirBancosVinculados,
+            ),
+            const SizedBox(height: 10),
+
+            // Desconectar banco
+            _botaoAcao(
+              icone: Icons.link_off,
+              texto: 'Desconectar banco',
+              cor: Colors.redAccent,
+              onTap: _abrirDesconectarBanco,
             ),
 
             Divider(height: 28, color: ColorWhite.withValues(alpha: 0.2)),
@@ -369,13 +528,49 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     );
   }
 
+  Widget _botaoAcao({
+    required IconData icone,
+    required String texto,
+    required VoidCallback onTap,
+    Color? cor,
+  }) {
+    final c = cor ?? ColorWhite;
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: c.withValues(alpha: 0.3)),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icone, size: 18, color: c),
+            const SizedBox(width: 6),
+            Text(
+              texto,
+              style: GoogleFonts.poppins(
+                color: c,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildContaItem({
     required String banco,
     required String tipo,
     required String valor,
     String? logoUrl,
   }) {
-    final iconePadrao = Icon(Icons.account_balance, color: ColorWhite, size: 30);
+    final iconePadrao =
+        Icon(Icons.account_balance, color: ColorWhite, size: 30);
 
     return Row(
       children: [
@@ -439,11 +634,13 @@ class _RitmoPainter extends CustomPainter {
       ..strokeWidth = 1;
 
     // linha de base e uma linha no meio
-    canvas.drawLine(Offset(0, size.height), Offset(size.width, size.height), grade);
+    canvas.drawLine(
+        Offset(0, size.height), Offset(size.width, size.height), grade);
     canvas.drawLine(
         Offset(0, size.height / 2), Offset(size.width, size.height / 2), grade);
 
-    final dias = anterior.length > atual.length ? anterior.length : atual.length;
+    final dias =
+        anterior.length > atual.length ? anterior.length : atual.length;
     if (dias < 2) return;
 
     var maximo = 1.0;
@@ -458,7 +655,8 @@ class _RitmoPainter extends CustomPainter {
 
     void linha(List<double> valores, Paint pincel) {
       if (valores.length < 2) return;
-      final caminho = Path()..moveTo(ponto(0, valores[0]).dx, ponto(0, valores[0]).dy);
+      final caminho = Path()
+        ..moveTo(ponto(0, valores[0]).dx, ponto(0, valores[0]).dy);
       for (var i = 1; i < valores.length; i++) {
         final p = ponto(i, valores[i]);
         caminho.lineTo(p.dx, p.dy);

@@ -4,6 +4,7 @@ import '../Constants/Colors.dart';
 import 'dart:convert';
 import 'LoginScreen.dart';
 import 'package:http/http.dart' as http;
+import '../Constants/ApiConfig.dart';
 
 class CreateaccountscreenScreen extends StatefulWidget {
   const CreateaccountscreenScreen({super.key});
@@ -21,11 +22,9 @@ class _CreateaccountscreenScreen extends State<CreateaccountscreenScreen> {
   bool senhaVisivel = false;
   bool aceitouTermos = false;
 
-  final String apiBase = 'https://toostaoapi.vercel.app';
-
   Future<void> cadastrarUsuario() async {
     final response = await http.post(
-      Uri.parse('$apiBase/Controller/register'),
+      Uri.parse(ApiConfig.url('/Controller/register')),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({
         'username': usuarioController.text.trim(),
