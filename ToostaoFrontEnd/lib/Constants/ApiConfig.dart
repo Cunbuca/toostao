@@ -8,8 +8,8 @@ class ApiConfig {
   static String get base {
     if (!usarLocal) return 'https://toostaoapi.vercel.app';
     return kIsWeb
-      ? 'http://localhost/Toostao.04.11/ApiToostao'
-      : 'http://10.0.2.2/Toostao.04.11/ApiToostao';
+      ? 'http://localhost/Toostao/ApiToostao'
+      : 'http://10.0.2.2/Toostao/ApiToostao';
   }
 
   /// Monta a URL completa. Ex.: ApiConfig.url('/Controller/login')
