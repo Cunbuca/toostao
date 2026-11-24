@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../Constants/Colors.dart';
+import '../Services/AIService.dart';
 import '../Services/FinanceData.dart';
 import '../Widgets/GlassCard.dart';
 import 'NewBankAccountScreen.dart';
@@ -24,6 +25,8 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
   FinanceSnapshot? _dados;
   bool _carregando = true;
   bool _erro = false;
+  bool _analisandoGastos = false;
+  final AIService _aiService = AIService();
 
   // Contas cadastradas manualmente (map devolvido pela NewBankAccountScreen).
   final List<Map<String, String>> _contasManuais = [];
@@ -110,6 +113,8 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
           children: [
             const SizedBox(height: 12),
             _buildRitmoGastosCard(),
+            const SizedBox(height: 12),
+            _buildAiAnalysisButton(),
             const SizedBox(height: 20),
             _buildContasCorrentesCard(),
             const SizedBox(height: 30),
@@ -117,6 +122,103 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
         ),
       ),
     );
+  }
+
+  Widget _buildAiAnalysisButton() {
+    return SizedBox(
+      width: double.infinity,
+      child: FilledButton.icon(
+        onPressed: _analisandoGastos ? null : _analisarGastos,
+        icon: _analisandoGastos
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Icon(Icons.auto_awesome),
+        label: Text(
+          _analisandoGastos ? 'Analisando seus gastos...' : 'Analisar meus gastos',
+          style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
+        ),
+        style: FilledButton.styleFrom(
+          backgroundColor: ColorWhite.withValues(alpha: 0.16),
+          foregroundColor: ColorWhite,
+          padding: const EdgeInsets.symmetric(vertical: 14),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _analisarGastos() async {
+    setState(() => _analisandoGastos = true);
+    try {
+      final analysis = await _aiService.analisarGastos();
+      if (!mounted) return;
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: ColorGreblu,
+        builder: (context) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(context).size.height * 0.75,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.auto_awesome, color: ColorWhite),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Análise dos seus gastos',
+                          style: GoogleFonts.poppins(
+                            color: ColorWhite,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.pop(context),
+                        icon: const Icon(Icons.close, color: ColorWhite),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      child: Text(
+                        analysis,
+                        style: GoogleFonts.poppins(
+                          color: ColorWhite.withValues(alpha: 0.9),
+                          fontSize: 14,
+                          height: 1.5,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      final message = error is AIServiceException
+          ? error.message
+          : 'Não foi possível gerar a análise. Tente novamente.';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
+    } finally {
+      if (mounted) setState(() => _analisandoGastos = false);
+    }
   }
 
   // ------------------------------------------------------------ ritmo
