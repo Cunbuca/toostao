@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import '../Constants/ApiConfig.dart';
 import '../Constants/Colors.dart';
 import '../Constants/TextStyles.dart';
 import 'dart:convert';
@@ -12,9 +14,6 @@ import '../Services/FotoPerfil.dart';
 import '../Services/UserSession.dart';
 import '../Services/FinanceData.dart';
 
-/// TELA DE PERFIL
-/// Fundo branco, header com foto/nome/conta vinculada, botão de
-/// Configurações no topo e Central de ajuda fixa na base da tela.
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
 
@@ -33,22 +32,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
     carregarDados();
   }
 
-  // ---------- Dados do usuário + foto ----------
   Future<void> carregarDados() async {
-  final prefs = await SharedPreferences.getInstance();
+    final prefs = await SharedPreferences.getInstance();
 
-  final emailSalvo = prefs.getString('email') ?? '';
-  final fotoB64 = prefs.getString('fotoPerfil_$emailSalvo');
-  final nome = await UserSession.nomeDeUsuario();
+    final emailSalvo = prefs.getString('email') ?? '';
+    final fotoB64 = prefs.getString('fotoPerfil_$emailSalvo');
+    final nome = await UserSession.nomeDeUsuario();
 
-  if (!mounted) return;
+    if (!mounted) return;
 
-  setState(() {
-    usuario = nome;
-    email = emailSalvo;
-    imagem = fotoB64 != null ? base64Decode(fotoB64) : null;
-  });
-}
+    setState(() {
+      usuario = nome;
+      email = emailSalvo;
+      imagem = fotoB64 != null ? base64Decode(fotoB64) : null;
+    });
+  }
 
   Future<void> escolherFoto() async {
     final ImagePicker picker = ImagePicker();
@@ -72,16 +70,169 @@ class _ProfileScreenState extends State<ProfileScreen> {
     });
   }
 
+  Future<void> _editarNome() async {
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString('token');
+
+    if (!mounted) return;
+
+    if (token == null || token.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Sessão inválida. Entre novamente e tente de novo.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    final controller = TextEditingController(text: usuario);
+    bool carregando = false;
+    String? erro;
+
+    final novoNome = await showDialog<String>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            Future<void> salvar() async {
+              final nome = controller.text.trim();
+
+              if (nome.length < 2 || nome.length > 20) {
+                setDialogState(
+                  () => erro = 'O nome deve ter entre 2 e 20 caracteres.',
+                );
+                return;
+              }
+
+              if (nome == usuario) {
+                Navigator.pop(dialogContext);
+                return;
+              }
+
+              setDialogState(() {
+                carregando = true;
+                erro = null;
+              });
+
+              try {
+                final response = await http.post(
+                  Uri.parse(ApiConfig.url('/Controller/updateUsername')),
+                  headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer $token',
+                  },
+                  body: jsonEncode({'username': nome}),
+                );
+
+                Map<String, dynamic> dados = {};
+                try {
+                  dados = jsonDecode(response.body) as Map<String, dynamic>;
+                } catch (_) {}
+
+                if (response.statusCode == 200) {
+                  if (dialogContext.mounted) {
+                    Navigator.pop(
+                      dialogContext,
+                      (dados['username'] ?? nome).toString(),
+                    );
+                  }
+                } else {
+                  setDialogState(() {
+                    carregando = false;
+                    erro = dados['message']?.toString() ??
+                        'Não foi possível alterar o nome.';
+                  });
+                }
+              } catch (_) {
+                setDialogState(() {
+                  carregando = false;
+                  erro = 'Não foi possível conectar ao servidor.';
+                });
+              }
+            }
+
+            return AlertDialog(
+              title: Text('Alterar nome de usuário',
+                  style: AppTextStyles.subtitle2),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  TextField(
+                    controller: controller,
+                    enabled: !carregando,
+                    autofocus: true,
+                    maxLength: 20,
+                    style: GoogleFonts.poppins(),
+                    decoration: InputDecoration(
+                      hintText: 'Novo nome de usuário',
+                      filled: true,
+                      fillColor: ColorGreblu.withValues(alpha: 0.12),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                  ),
+                  if (erro != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      erro!,
+                      style: GoogleFonts.poppins(
+                        color: Colors.red,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed:
+                      carregando ? null : () => Navigator.pop(dialogContext),
+                  child: const Text('Cancelar'),
+                ),
+                TextButton(
+                  onPressed: carregando ? null : salvar,
+                  child: carregando
+                      ? const SizedBox(
+                          height: 18,
+                          width: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('Salvar'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    if (novoNome == null) return;
+
+    await prefs.setString('username', novoNome);
+    await prefs.setString('name', novoNome);
+
+    if (!mounted) return;
+
+    setState(() => usuario = novoNome);
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Nome de usuário atualizado.')),
+    );
+  }
+
   Future<void> logout() async {
     final prefs = await SharedPreferences.getInstance();
 
     await prefs.remove('token');
-    await prefs.remove('username');
-    await prefs.remove('name');
     await prefs.remove('user_id');
     await prefs.remove('email');
 
-    FinanceData.invalidar(); // evita mostrar os dados do usuário anterior
+    FinanceData.invalidar();
 
     if (!mounted) return;
 
@@ -96,7 +247,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  // ---------- Botão verde com texto preto ----------
   Widget _botaoVerde({
     required IconData icone,
     required String texto,
@@ -127,7 +277,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  // ---------- Build ----------
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -138,8 +287,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: Column(
             children: [
               const SizedBox(height: 12),
-
-              // CABEÇALHO: botão voltar (preto) + título
               Row(
                 children: [
                   IconButton(
@@ -156,8 +303,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ],
               ),
               const SizedBox(height: 16),
-
-              // FOTO DE PERFIL
               GestureDetector(
                 onTap: escolherFoto,
                 child: Container(
@@ -187,16 +332,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       : null,
                 ),
               ),
-
               const SizedBox(height: 14),
-
-              // NOME (toque leva pra edição) + conta vinculada
               GestureDetector(
-                onTap: () {}, // TODO: abrir edição de perfil
+                behavior: HitTestBehavior.opaque,
+                onTap: _editarNome,
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const SizedBox(width: 28), // equilibra a seta (4 + 24) do lado direito
+                    const SizedBox(width: 28),
                     Flexible(
                       child: Text(
                         usuario.isEmpty ? 'Nome de usuário' : usuario,
@@ -211,7 +354,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
               const SizedBox(height: 6),
-
               Row(
                 children: [
                   Expanded(
@@ -232,10 +374,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ],
               ),
-
               const SizedBox(height: 24),
-
-              // CONFIGURAÇÕES DO APP
               _botaoVerde(
                 icone: Icons.settings_outlined,
                 texto: 'Configurações do app',
@@ -248,17 +387,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   );
                 },
               ),
-
-              // empurra o botão de ajuda para a base da tela
               const Spacer(),
-
-              // CENTRAL DE AJUDA (fixa na base)
               _botaoVerde(
                 icone: Icons.help_outline,
                 texto: 'Central de ajuda',
-                onTap: null, // TODO: abrir central de ajuda
+                onTap: null,
               ),
-
               const SizedBox(height: 50),
             ],
           ),

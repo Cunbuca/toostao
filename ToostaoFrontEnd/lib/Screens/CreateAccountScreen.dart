@@ -22,6 +22,15 @@ class _CreateaccountscreenScreen extends State<CreateaccountscreenScreen> {
   bool senhaVisivel = false;
   bool aceitouTermos = false;
 
+  @override
+  void dispose() {
+    usuarioController.dispose();
+    nomeController.dispose();
+    emailController.dispose();
+    senhaController.dispose();
+    super.dispose();
+  }
+
   Future<void> cadastrarUsuario() async {
     final response = await http.post(
       Uri.parse(ApiConfig.url('/Controller/register')),
@@ -51,7 +60,8 @@ class _CreateaccountscreenScreen extends State<CreateaccountscreenScreen> {
         MaterialPageRoute(builder: (context) => const LoginScreen()),
       );
     } else {
-      mostrarErro(dados['message']?.toString() ?? 'Não foi possível criar a conta.');
+      mostrarErro(
+          dados['message']?.toString() ?? 'Não foi possível criar a conta.');
     }
   }
 
@@ -77,9 +87,9 @@ class _CreateaccountscreenScreen extends State<CreateaccountscreenScreen> {
     }
 
     if (senhaController.text.length < 12 ||
-      !temLetra ||
-      !temNumero ||
-      !temEspecial) {
+        !temLetra ||
+        !temNumero ||
+        !temEspecial) {
       mostrarErro(
         'A senha deve ter no mínimo 12 caracteres, uma letra, um número e um caractere especial.',
       );
@@ -91,11 +101,11 @@ class _CreateaccountscreenScreen extends State<CreateaccountscreenScreen> {
       return;
     }
 
-    // Cadastro válido
     cadastrarUsuario();
   }
 
   void mostrarErro(String mensagem) {
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(mensagem), backgroundColor: Colors.red),
     );
@@ -103,233 +113,244 @@ class _CreateaccountscreenScreen extends State<CreateaccountscreenScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final larguraCampo = MediaQuery.of(context).size.width * 0.75;
+
     return Scaffold(
       resizeToAvoidBottomInset: false,
       backgroundColor: ColorGreblu,
       body: SafeArea(
         child: Stack(
+          clipBehavior: Clip.none,
           children: [
-            Center(
-              child: Column(
-                children: [
-                  const SizedBox(height: 50),
-
-                  Text(
-                    'Vamos começar\no seu cadastro!',
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.poppins(
-                      fontSize: 32,
-                      fontWeight: FontWeight.bold,
-                      color: ColorWhite,
-                    ),
-                  ),
-
-                  const SizedBox(height: 30),
-
-                  SizedBox(
-                    width: MediaQuery.of(context).size.width * 0.75,
-                    child: TextField(
-                      controller: usuarioController,
-                      maxLength: 20,
-                      decoration: InputDecoration(
-                        counterText: '',
-                        hintText: 'Nome de usuário',
-                        filled: true,
-                        fillColor: ColorWhite,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: BorderSide.none,
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: BorderSide(
-                            color: ColorBlackGreen,
-                            width: 2,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 10),
-
-                  SizedBox(
-                    width: MediaQuery.of(context).size.width * 0.75,
-                    child: TextField(
-                      controller: nomeController,
-                      maxLength: 100,
-                      decoration: InputDecoration(
-                        counterText: '',
-                        hintText: 'Nome Completo',
-                        filled: true,
-                        fillColor: ColorWhite,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: BorderSide.none,
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: BorderSide(
-                            color: ColorBlackGreen,
-                            width: 2,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 10),
-
-                  SizedBox(
-                    width: MediaQuery.of(context).size.width * 0.75,
-                    child: TextField(
-                      controller: emailController,
-                      maxLength: 100,
-                      decoration: InputDecoration(
-                        counterText: '',
-                        hintText: 'E-mail',
-                        filled: true,
-                        fillColor: ColorWhite,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: BorderSide.none,
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: BorderSide(
-                            color: ColorBlackGreen,
-                            width: 2,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 10),
-
-                  Padding(
-                    padding: const EdgeInsets.only(left: 65),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        'Requisitos de uma senha forte:\n'
-                        '• Mínimo 12 caracteres;\n'
-                        '• Números, letras e símbolos;\n'
-                        '• Apenas você saiba.',
-                        style: GoogleFonts.poppins(
-                          color: ColorWhite,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 10),
-
-                  SizedBox(
-                    width: MediaQuery.of(context).size.width * 0.75,
-                    child: TextField(
-                      controller: senhaController,
-                      maxLength: 100,
-                      obscureText: !senhaVisivel,
-                      decoration: InputDecoration(
-                        hintText: 'Senha',
-                        filled: true,
-                        fillColor: ColorWhite,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: BorderSide.none,
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: BorderSide(
-                            color: ColorBlackGreen,
-                            width: 2,
-                          ),
-                        ),
-
-                        suffixIcon: IconButton(
-                          icon: Icon(
-                            senhaVisivel
-                                ? Icons.visibility
-                                : Icons.visibility_off,
-                          ),
-                          onPressed: () {
-                            setState(() {
-                              senhaVisivel = !senhaVisivel;
-                            });
-                          },
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 20),
-
-                  Padding(
-                    padding: const EdgeInsets.only(left: 60),
-                    child: Row(
-                      children: [
-                        Checkbox(
-                          value: aceitouTermos,
-                          activeColor: ColorWhite,
-                          checkColor: ColorGreblu,
-                          onChanged: (valor) {
-                            setState(() {
-                              aceitouTermos = valor!;
-                            });
-                          },
-                        ),
-
-                        Expanded(
-                          child: Text(
-                            'Li e aceito os Termos de Uso\n'
-                            'e Política de Privacidade',
-                            style: GoogleFonts.poppins(
-                              color: ColorWhite,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  const SizedBox(height: 40),
-
-                  Align(
-                    alignment: Alignment.bottomRight,
-                    child: Padding(
-                      padding: const EdgeInsets.only(right: 30, top: 10),
-                      child: SizedBox(
-                        width: 180,
-                        height: 45,
-                        child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: ColorGreblu,
-                            elevation: 0,
-                          ),
-                          onPressed: validarCadastro,
-                          child: const Text(
-                            'Continuar',
-                            style: TextStyle(
-                              color: ColorWhite,
-                              fontSize: 25,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
             Positioned(
               left: -170,
               bottom: -230,
-              child: Image.asset('assets/img/moeda.png', width: 700),
+              child: IgnorePointer(
+                child: Image.asset('assets/img/moeda.png', width: 700),
+              ),
+            ),
+            SingleChildScrollView(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(context).viewInsets.bottom,
+              ),
+              child: SizedBox(
+                width: double.infinity,
+                child: Column(
+                  children: [
+                    const SizedBox(height: 50),
+
+                    Text(
+                      'Vamos começar\no seu cadastro!',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.poppins(
+                        fontSize: 32,
+                        fontWeight: FontWeight.bold,
+                        color: ColorWhite,
+                      ),
+                    ),
+
+                    const SizedBox(height: 30),
+
+                    SizedBox(
+                      width: larguraCampo,
+                      child: TextField(
+                        controller: usuarioController,
+                        maxLength: 20,
+                        decoration: InputDecoration(
+                          counterText: '',
+                          hintText: 'Nome de usuário',
+                          filled: true,
+                          fillColor: ColorWhite,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                            borderSide: BorderSide.none,
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                            borderSide: BorderSide(
+                              color: ColorBlackGreen,
+                              width: 2,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 10),
+
+                    SizedBox(
+                      width: larguraCampo,
+                      child: TextField(
+                        controller: nomeController,
+                        maxLength: 100,
+                        decoration: InputDecoration(
+                          counterText: '',
+                          hintText: 'Nome Completo',
+                          filled: true,
+                          fillColor: ColorWhite,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                            borderSide: BorderSide.none,
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                            borderSide: BorderSide(
+                              color: ColorBlackGreen,
+                              width: 2,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 10),
+
+                    SizedBox(
+                      width: larguraCampo,
+                      child: TextField(
+                        controller: emailController,
+                        maxLength: 100,
+                        decoration: InputDecoration(
+                          counterText: '',
+                          hintText: 'E-mail',
+                          filled: true,
+                          fillColor: ColorWhite,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                            borderSide: BorderSide.none,
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                            borderSide: BorderSide(
+                              color: ColorBlackGreen,
+                              width: 2,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 10),
+
+                    Padding(
+                      padding: const EdgeInsets.only(left: 65),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          'Requisitos de uma senha forte:\n'
+                          '• Mínimo 12 caracteres;\n'
+                          '• Números, letras e símbolos;\n'
+                          '• Apenas você saiba.',
+                          style: GoogleFonts.poppins(
+                            color: ColorWhite,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 10),
+
+                    SizedBox(
+                      width: larguraCampo,
+                      child: TextField(
+                        controller: senhaController,
+                        maxLength: 100,
+                        obscureText: !senhaVisivel,
+                        decoration: InputDecoration(
+                          hintText: 'Senha',
+                          filled: true,
+                          fillColor: ColorWhite,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                            borderSide: BorderSide.none,
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                            borderSide: BorderSide(
+                              color: ColorBlackGreen,
+                              width: 2,
+                            ),
+                          ),
+                          suffixIcon: IconButton(
+                            icon: Icon(
+                              senhaVisivel
+                                  ? Icons.visibility
+                                  : Icons.visibility_off,
+                            ),
+                            onPressed: () {
+                              setState(() {
+                                senhaVisivel = !senhaVisivel;
+                              });
+                            },
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 20),
+
+                    Padding(
+                      padding: const EdgeInsets.only(left: 60),
+                      child: Row(
+                        children: [
+                          Checkbox(
+                            value: aceitouTermos,
+                            activeColor: ColorWhite,
+                            checkColor: ColorGreblu,
+                            onChanged: (valor) {
+                              setState(() {
+                                aceitouTermos = valor ?? false;
+                              });
+                            },
+                          ),
+                          Expanded(
+                            child: Text(
+                              'Li e aceito os Termos de Uso\n'
+                              'e Política de Privacidade',
+                              style: GoogleFonts.poppins(
+                                color: ColorWhite,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 40),
+
+                    Padding(
+                      padding: const EdgeInsets.only(right: 30),
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: SizedBox(
+                          width: 180,
+                          height: 45,
+                          child: ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: ColorGreblu,
+                              elevation: 0,
+                            ),
+                            onPressed: validarCadastro,
+                            child: const Text(
+                              'Continuar',
+                              style: TextStyle(
+                                color: ColorWhite,
+                                fontSize: 25,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 40),
+                  ],
+                ),
+              ),
             ),
           ],
         ),

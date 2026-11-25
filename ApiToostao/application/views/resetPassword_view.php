@@ -1,5 +1,3 @@
-</html>
-
 <!DOCTYPE html>
 <html lang="en">
 
@@ -196,12 +194,13 @@
 
             <div class="field">
                 <label for="new-password">New password</label>
-                <input type="password" id="new-password" placeholder="Enter a new password" required minlength="8">
+                <input type="password" id="new-password" placeholder="Enter a new password" required minlength="12" maxlength="100">
+                <small>At least 12 characters, with a letter, a number and a special character.</small>
             </div>
 
             <div class="field">
                 <label for="password-confirmation">Confirm new password</label>
-                <input type="password" id="password-confirmation" placeholder="Re-enter the new password" required minlength="8">
+                <input type="password" id="password-confirmation" placeholder="Re-enter the new password" required minlength="12" maxlength="100">
                 <small id="mismatch-hint" class="mismatch" style="display:none;">Passwords do not match.</small>
             </div>
 
@@ -217,6 +216,12 @@
         const messageBox = document.getElementById('message');
         const mismatchHint = document.getElementById('mismatch-hint');
 
+        // Monta a URL a partir do endereço desta própria página, assim a
+        // requisição sempre vai para o mesmo servidor que gerou o link,
+        // independente do base_url configurado no CodeIgniter.
+        const RESET_URL = window.location.origin +
+            window.location.pathname.replace(/viewResetPassword\/?$/i, 'resetPassword');
+
         function showMessage(text, type) {
             messageBox.textContent = text;
             messageBox.className = 'message show ' + type;
@@ -226,63 +231,82 @@
             messageBox.className = 'message';
         }
 
+        function resetButton() {
+            btn.disabled = false;
+            btn.innerHTML = 'Reset password';
+        }
+
         form.addEventListener('submit', async function(e) {
-                    e.preventDefault();
-                    hideMessage();
-                    mismatchHint.style.display = 'none';
+            e.preventDefault();
+            hideMessage();
+            mismatchHint.style.display = 'none';
 
-                    const token = document.getElementById('token').value;
-                    const user_id = document.getElementById('user_id').value;
-                    const passwordInput = document.getElementById('new-password');
-                    const password = passwordInput.value;
-                    const passwordConfirmationInput = document.getElementById('password-confirmation');
-                    const confirmedPassword = passwordConfirmationInput.value;
+            const token = document.getElementById('token').value;
+            const user_id = document.getElementById('user_id').value;
+            const passwordInput = document.getElementById('new-password');
+            const password = passwordInput.value;
+            const passwordConfirmationInput = document.getElementById('password-confirmation');
+            const confirmedPassword = passwordConfirmationInput.value;
 
-                    if (password !== confirmedPassword) {
-                        mismatchHint.style.display = 'block';
-                        return;
-                    }
+            if (password !== confirmedPassword) {
+                mismatchHint.style.display = 'block';
+                return;
+            }
 
-                    btn.disabled = true;
-                    btn.innerHTML = '<span class="spinner"></span>Resetting...';
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span>Resetting...';
 
-                    try {
-                        const res = await fetch('<?= base_url('Controller/resetPassword') ?>', {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json'
-                            },
-                            body: JSON.stringify({
-                                token: token,
-                                password: password,
-                                password_confirmation: confirmedPassword,
-                                user_id: user_id
-                            })
-                        });
+            // 1) Envia a requisição (falha aqui = problema de rede/endereço)
+            let res;
+            try {
+                res = await fetch(RESET_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        token: token,
+                        password: password,
+                        password_confirmation: confirmedPassword,
+                        user_id: user_id
+                    })
+                });
+            } catch (err) {
+                console.error('Network error calling', RESET_URL, err);
+                showMessage('Connection error. Could not reach the server. Please try again.', 'error');
+                resetButton();
+                return;
+            }
 
-                        const data = await res.json();
+            // 2) Lê a resposta (falha aqui = servidor respondeu algo que não é JSON)
+            const raw = await res.text();
+            let data = null;
+            try {
+                data = JSON.parse(raw);
+            } catch (_) {}
 
-                            if (res.ok) {
-                                showMessage(data.message || 'Password reset successfully. You can now log in.', 'success');
-                                form.reset();
-                                btn.innerHTML = '';
-                                btn.hidden = true;
-                                passwordConfirmationInput.value = "•".repeat(password.length);
-                                passwordInput.value = "•".repeat(password.length);
-                                passwordConfirmationInput.disabled = true;
-                                passwordInput.disabled = true;
-                            } else {
-                                showMessage(data.message || 'Could not reset your password. Please try again.', 'error');
-                                btn.disabled = false;
-                                btn.innerHTML = 'Reset password';
-                            }
-                        }
-                        catch (err) {
-                            showMessage('Connection error. Please try again.', 'error');
-                            btn.disabled = false;
-                            btn.innerHTML = 'Reset password';
-                        }
-                    });
+            if (data === null) {
+                console.error('Non-JSON response from', RESET_URL, 'HTTP', res.status, raw);
+                showMessage('Unexpected server response (HTTP ' + res.status + '). Please try again later.', 'error');
+                resetButton();
+                return;
+            }
+
+            if (res.ok) {
+                showMessage(data.message || 'Password reset successfully. You can now log in.', 'success');
+                form.reset();
+                btn.innerHTML = '';
+                btn.hidden = true;
+                passwordConfirmationInput.value = "•".repeat(password.length);
+                passwordInput.value = "•".repeat(password.length);
+                passwordConfirmationInput.disabled = true;
+                passwordInput.disabled = true;
+            } else {
+                showMessage(data.message || 'Could not reset your password. Please try again.', 'error');
+                resetButton();
+            }
+        });
     </script>
 </body>
+
 </html>

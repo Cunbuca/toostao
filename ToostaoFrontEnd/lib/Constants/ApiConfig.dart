@@ -2,17 +2,15 @@
 import 'package:flutter/foundation.dart';
 
 class ApiConfig {
-  /// true = XAMPP local, false = Vercel (produção)
   static const bool usarLocal = true;
 
   static String get base {
     if (!usarLocal) return 'https://toostaoapi.vercel.app';
     return kIsWeb
-      ? 'http://localhost/Toostao/ApiToostao'
-      : 'http://10.0.2.2/Toostao/ApiToostao';
+        ? 'http://localhost/toostao/ApiToostao'
+        : 'http://10.0.2.2/toostao/ApiToostao';
   }
 
-  /// Monta a URL completa. Ex.: ApiConfig.url('/Controller/login')
   static String url(String caminho) =>
       usarLocal ? '$base/index.php$caminho' : '$base$caminho';
 }

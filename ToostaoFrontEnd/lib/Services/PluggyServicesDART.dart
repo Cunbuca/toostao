@@ -6,7 +6,18 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'FinanceData.dart';
 
+class LimiteBancosException implements Exception {
+  final String mensagem;
+
+  const LimiteBancosException(this.mensagem);
+
+  @override
+  String toString() => mensagem;
+}
+
 class PluggyService {
+  static const int limiteBancos = 5;
+
   final String apiBase = ApiConfig.base;
 
   Future<String?> _getToken() async {
@@ -23,74 +34,79 @@ class PluggyService {
     };
   }
 
-  /*
-  |--------------------------------------------------------------------------
-  | CONNECT TOKEN
-  |--------------------------------------------------------------------------
-  */
-
-  Future<String?> buscarConnectToken() async {
-  try {
-    final prefs = await SharedPreferences.getInstance();
-    for (final k in prefs.getKeys()) {
-      final v = prefs.get(k).toString();
-    }
-
-    final token = prefs.getString('token'); // use a chave real
-
-    final headers = await _headers();
-
-    final response = await http.post(
-      Uri.parse("$apiBase/index.php/Pluggy/connectToken"),
-      headers: headers,
-      body: jsonEncode({"Token": token}),
-    );
-
-    if (response.statusCode != 200) return null;
-
-    final data = jsonDecode(response.body);
-    return data["connectToken"];
-  } catch (e) {
-    return null;
-  }
-}
-
-  /*
-  |--------------------------------------------------------------------------
-  | SALVAR ITEM
-  |--------------------------------------------------------------------------
-  */
-
-  Future<bool> salvarItem(dynamic item) async {
+  bool _atingiuLimite(http.Response response) {
+    if (response.statusCode != 403) return false;
     try {
-      final response = await http.post(
-        Uri.parse("$apiBase/index.php/Pluggy/saveItem") ,
-        headers: await _headers(),
-        body: jsonEncode(item),
-      );
-
-      if (response.statusCode != 200) {
-        final limpo = response.body
-          .replaceAll(RegExp(r'<style[\s\S]*?</style>'), '')
-          .replaceAll(RegExp(r'<[^>]*>'), ' ')
-          .replaceAll(RegExp(r'\s+'), ' ')
-          .trim();
-    return false;
-  }
-
-      FinanceData.invalidar(); // new bank: Income/Expense screens reload
-      return true;
-    } catch (e) {
-      print(e);
+      final data = jsonDecode(response.body);
+      return data is Map && data["code"] == "bank_limit";
+    } catch (_) {
       return false;
     }
   }
 
-  /*
-  |--------------------------------------------------------------------------
-  | DESCONECTAR BANCO
-  |--------------------------------------------------------------------------
-  */
+  Future<String?> buscarConnectToken() async {
+    try {
+      final token = await _getToken();
+      final headers = await _headers();
+
+      final response = await http.post(
+        Uri.parse("$apiBase/index.php/Pluggy/connectToken"),
+        headers: headers,
+        body: jsonEncode({"Token": token}),
+      );
+
+      if (_atingiuLimite(response)) {
+        throw const LimiteBancosException(
+          'Você já conectou o máximo de $limiteBancos bancos. '
+          'Desconecte um para adicionar outro.',
+        );
+      }
+
+      if (response.statusCode != 200) return null;
+
+      final data = jsonDecode(response.body);
+      return data["connectToken"];
+    } on LimiteBancosException {
+      rethrow;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  Future<bool> salvarItem(dynamic item) async {
+    try {
+      final response = await http.post(
+        Uri.parse("$apiBase/index.php/Pluggy/saveItem"),
+        headers: await _headers(),
+        body: jsonEncode(item),
+      );
+
+      if (_atingiuLimite(response)) {
+        throw const LimiteBancosException(
+          'Você já conectou o máximo de $limiteBancos bancos. '
+          'Desconecte um para adicionar outro.',
+        );
+      }
+
+      if (response.statusCode != 200) {
+        final limpo = response.body
+            .replaceAll(RegExp(r'<style[\s\S]*?</style>'), '')
+            .replaceAll(RegExp(r'<[^>]*>'), ' ')
+            .replaceAll(RegExp(r'\s+'), ' ')
+            .trim();
+        debugPrint('saveItem erro ${response.statusCode}: $limpo');
+        return false;
+      }
+
+      FinanceData.invalidar();
+      return true;
+    } on LimiteBancosException {
+      rethrow;
+    } catch (e) {
+      debugPrint('saveItem exceção: $e');
+      return false;
+    }
+  }
 
   Future<bool> desconectarBanco(String itemId) async {
     try {
@@ -108,19 +124,13 @@ class PluggyService {
 
       final data = jsonDecode(response.body);
       final removido = data["status"] == true && data["removed"] == true;
-      if (removido) FinanceData.invalidar(); // bank gone: screens reload
+      if (removido) FinanceData.invalidar();
       return removido;
     } catch (e) {
       print(e);
       return false;
     }
   }
-
-  /*
-  |--------------------------------------------------------------------------
-  | BUSCAR BANCOS VINCULADOS
-  |--------------------------------------------------------------------------
-  */
 
   Future<List<dynamic>> buscarBancosVinculados() async {
     try {
@@ -151,12 +161,6 @@ class PluggyService {
     }
   }
 
-  /*
-  |--------------------------------------------------------------------------
-  | BUSCAR CONTAS
-  |--------------------------------------------------------------------------
-  */
-
   Future<List<dynamic>> buscarContas() async {
     try {
       final response = await http.post(
@@ -185,12 +189,6 @@ class PluggyService {
       return [];
     }
   }
-
-  /*
-  |--------------------------------------------------------------------------
-  | BUSCAR TRANSAÇÕES
-  |--------------------------------------------------------------------------
-  */
 
   Future<List<dynamic>> buscarTransacoes(String accountId) async {
     try {

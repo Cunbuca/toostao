@@ -4,7 +4,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../Constants/ApiConfig.dart';
 
 class UserSession {
-  /// Nome de usuário guardado; se ainda não existir, busca no servidor.
   static Future<String> nomeDeUsuario() async {
     final prefs = await SharedPreferences.getInstance();
     final salvo = prefs.getString('username');
@@ -14,7 +13,6 @@ class UserSession {
     return prefs.getString('username') ?? '';
   }
 
-  /// Renova os dados do usuário usando o token atual (rota de login com Bearer).
   static Future<void> atualizarPeloServidor() async {
     try {
       final prefs = await SharedPreferences.getInstance();

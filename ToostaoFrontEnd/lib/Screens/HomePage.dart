@@ -4,22 +4,15 @@ import 'package:google_fonts/google_fonts.dart';
 import '../Constants/Colors.dart';
 import '../Constants/TextStyles.dart';
 import '../Widgets/GlassCard.dart';
-import '../Services/PluggyServicesDART.dart';
+import '../Services/FinanceData.dart';
 import '../Services/FotoPerfil.dart';
+import '../Services/UserSession.dart';
 import 'ConnectBankScreen.dart';
 import 'TransactionsPage.dart';
 import 'package:rive_animated_icon/rive_animated_icon.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../Widgets/AutoPlayRiveIcon.dart';
 
-/// HOME PAGE
-/// Saudação com avatar + nome de quem está logado, cards em efeito
-/// vidro fosco e carrossel que gira sozinho mas é arrastável, com os
-/// dados vindos de verdade da Pluggy (saldo, gastos de hoje, contas).
-///
-/// O avatar mostra a foto de perfil (FotoPerfil) e pode ser tocado
-/// para trocar a foto direto daqui.
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
@@ -28,108 +21,64 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  final PluggyService pluggyService = PluggyService();
-
   String? _nomeUsuario;
 
+  FinanceSnapshot? _dados;
   bool carregando = true;
-  List contas = [];
   double saldoTotal = 0;
   double gastosHoje = 0;
-  Map<String, String?> _logosPorItemId = {};
 
   @override
   void initState() {
     super.initState();
+    FinanceData.versao.addListener(_aoInvalidar);
     _carregarNomeUsuario();
     FotoPerfil.carregar();
     carregarDados();
   }
 
+  @override
+  void dispose() {
+    FinanceData.versao.removeListener(_aoInvalidar);
+    super.dispose();
+  }
+
+  void _aoInvalidar() => carregarDados();
+
   Future<void> _carregarNomeUsuario() async {
-    final prefs = await SharedPreferences.getInstance();
-    final nome = prefs.getString('usuario');
+    final nome = await UserSession.nomeDeUsuario();
     if (mounted) {
       setState(() {
-        _nomeUsuario = nome;
+        _nomeUsuario = nome.isNotEmpty ? nome : null;
       });
     }
   }
 
-  @override
-  void dispose() {
-    super.dispose();
-  }
-
-  Future<void> carregarDados() async {
+  Future<void> carregarDados({bool forcar = false}) async {
     if (!mounted) return;
 
-    setState(() {
-      carregando = true;
-    });
+    if (_dados == null) {
+      setState(() {
+        carregando = true;
+      });
+    }
 
     try {
-      final resultado = await pluggyService.buscarContas();
-      final bancos = await pluggyService.buscarBancosVinculados();
+      final dados = await FinanceData.carregar(forcar: forcar);
 
-      final novoMapaLogos = <String, String?>{};
-      for (final banco in bancos) {
-        final itemId = banco['itemId']?.toString();
-        if (itemId != null) {
-          novoMapaLogos[itemId] = banco['logoUrl']?.toString();
-        }
+      var saldo = 0.0;
+      for (final conta in dados.contas) {
+        saldo += FinanceSnapshot.numero(conta['balance']);
       }
 
-      double saldo = 0;
-      double gastos = 0;
-      final hoje = DateTime.now();
+      final gastos = dados.gastosDoDia(DateTime.now());
 
-      for (final conta in resultado) {
-        // Trata balance se vier como int, double ou null
-        final dynamic rawBalance = conta['balance'];
-        if (rawBalance != null) {
-          saldo += double.tryParse(rawBalance.toString()) ?? 0.0;
-        }
-
-        final accountId = conta['id']?.toString();
-        if (accountId == null) continue;
-
-        try {
-          final transacoes = await pluggyService.buscarTransacoes(accountId);
-
-          for (final t in transacoes) {
-            final dataStr = t['date']?.toString();
-            final dynamic rawAmount = t['amount'];
-
-            if (dataStr == null || rawAmount == null) continue;
-
-            final valor = double.tryParse(rawAmount.toString()) ?? 0.0;
-            final data = DateTime.tryParse(dataStr);
-
-            if (data != null) {
-              final ehHoje =
-                  data.year == hoje.year &&
-                  data.month == hoje.month &&
-                  data.day == hoje.day;
-
-              if (ehHoje && valor < 0) {
-                gastos += valor.abs();
-              }
-            }
-          }
-        } catch (e) {
-          debugPrint("Erro ao buscar transações da conta $accountId: $e");
-        }
-      }
-
-      if (mounted) {
-        setState(() {
-          contas = resultado;
-          saldoTotal = saldo;
-          gastosHoje = gastos;
-          _logosPorItemId = novoMapaLogos;
-        });
-      }
+      if (!mounted) return;
+      setState(() {
+        _dados = dados;
+        saldoTotal = saldo;
+        gastosHoje = gastos;
+      });
     } catch (e) {
       debugPrint("Erro ao carregar contas: $e");
     } finally {
@@ -146,44 +95,80 @@ class _HomePageState extends State<HomePage> {
       context,
       MaterialPageRoute(builder: (_) => const ConnectBankScreen()),
     );
-    carregarDados();
   }
 
-  Widget _logoDoBanco(String? itemId) {
-    final logoUrl = itemId != null ? _logosPorItemId[itemId] : null;
-
-    if (logoUrl == null || logoUrl.isEmpty) {
-      return const Icon(
-        Icons.account_balance_wallet_outlined,
-        color: ColorWhite,
-        size: 24,
-      );
-    }
-
-    return SvgPicture.network(
-      logoUrl,
-      width: 24,
-      height: 24,
-      placeholderBuilder: (context) => const SizedBox(
-        width: 24,
-        height: 24,
-        child: Center(
-          child: SizedBox(
-            width: 14,
-            height: 14,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ),
-        ),
-      ),
-      errorBuilder: (context, error, stackTrace) => const Icon(
-        Icons.account_balance_wallet_outlined,
-        color: ColorWhite,
-        size: 24,
-      ),
+  Widget _iconePadraoBanco() {
+    return Icon(
+      Icons.account_balance_wallet_outlined,
+      color: ColorWhite,
+      size: 24,
     );
   }
 
-  /// Avatar com a foto de perfil. Toque = escolher outra foto da galeria.
+  Widget _logoDoBanco(String? itemId) {
+    if (itemId == null) {
+      return _iconePadraoBanco();
+    }
+
+    final dados = _dados;
+    if (dados == null) {
+      return _iconePadraoBanco();
+    }
+
+    final banco = dados.bancosPorItem[itemId];
+    if (banco == null) {
+      return _iconePadraoBanco();
+    }
+
+    final logo = banco['logoUrl'];
+    final logoUrl = logo is String ? logo.trim() : '';
+
+    if (logoUrl.isEmpty) {
+      return _iconePadraoBanco();
+    }
+
+    if (logoUrl.toLowerCase().contains('.svg')) {
+      return SvgPicture.network(
+        logoUrl,
+        width: 24,
+        height: 24,
+        placeholderBuilder: (context) => const SizedBox(
+          width: 24,
+          height: 24,
+          child: Center(
+            child: SizedBox(
+              width: 14,
+              height: 14,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Image.network(
+      logoUrl,
+      width: 24,
+      height: 24,
+      fit: BoxFit.contain,
+      loadingBuilder: (context, child, progress) {
+        if (progress == null) return child;
+        return const SizedBox(
+          width: 24,
+          height: 24,
+          child: Center(
+            child: SizedBox(
+              width: 14,
+              height: 14,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          ),
+        );
+      },
+      errorBuilder: (context, error, stackTrace) => _iconePadraoBanco(),
+    );
+  }
+
   Widget _buildAvatar() {
     return ValueListenableBuilder<Uint8List?>(
       valueListenable: FotoPerfil.notifier,
@@ -226,13 +211,16 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    final contas = _dados?.contas ?? const <Map<String, dynamic>>[];
+    final nomeBanco = _dados?.nomeBancoSelecionado;
+
     return Scaffold(
       backgroundColor: ColorGreblu,
       body: SafeArea(
-        child: carregando
+        child: carregando && _dados == null
             ? const Center(child: CircularProgressIndicator())
             : RefreshIndicator(
-                onRefresh: carregarDados,
+                onRefresh: () => carregarDados(forcar: true),
                 child: ListView(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   children: [
@@ -243,8 +231,6 @@ class _HomePageState extends State<HomePage> {
                       ),
                     ),
 
-                    // SAUDAÇÃO — foto de perfil (toque para trocar) + nome
-                    // de quem está logado, centralizado e grande
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 24),
                       child: Center(
@@ -254,7 +240,7 @@ class _HomePageState extends State<HomePage> {
                             const SizedBox(height: 14),
                             Text(
                               _nomeUsuario != null
-                                  ? 'Seja bem-vindo!, $_nomeUsuario'
+                                  ? 'Seja bem-vindo, $_nomeUsuario!'
                                   : 'Seja bem-vindo!',
                               textAlign: TextAlign.center,
                               style: GoogleFonts.poppins(
@@ -263,6 +249,17 @@ class _HomePageState extends State<HomePage> {
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
+                            if (nomeBanco != null) ...[
+                              const SizedBox(height: 6),
+                              Text(
+                                'Mostrando apenas: $nomeBanco',
+                                textAlign: TextAlign.center,
+                                style: GoogleFonts.poppins(
+                                  color: ColorWhite.withOpacity(0.7),
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ),
@@ -275,10 +272,8 @@ class _HomePageState extends State<HomePage> {
                       ),
                     ),
 
-                    // CARROSSEL ESTILO NOTIFICAÇÃO — dados reais
                     Row(
                       children: [
-                        // Card de Saldo Total
                         Expanded(
                           child: GlassCard(
                             padding: const EdgeInsets.all(16),
@@ -327,7 +322,6 @@ class _HomePageState extends State<HomePage> {
                           ),
                         ),
                         const SizedBox(width: 12),
-                        // Card de Gastos de Hoje
                         Expanded(
                           child: GlassCard(
                             padding: const EdgeInsets.all(16),
@@ -379,7 +373,6 @@ class _HomePageState extends State<HomePage> {
                     ),
                     const SizedBox(height: 24),
 
-                    // CONTAS CONECTADAS
                     if (contas.isEmpty)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 24),

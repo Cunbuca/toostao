@@ -3,8 +3,6 @@ import 'package:google_fonts/google_fonts.dart';
 import '../Constants/Colors.dart';
 import '../Models/CardModel.dart';
 
-/// Tela aberta via Navigator.push — tem botão de voltar próprio.
-/// Devolve um CardModel via Navigator.pop quando o usuário salva.
 class NewCardScreen extends StatefulWidget {
   const NewCardScreen({super.key});
 

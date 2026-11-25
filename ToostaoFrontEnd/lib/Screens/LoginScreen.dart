@@ -4,6 +4,7 @@ import 'CreateAccountScreen.dart';
 import 'MainScreen.dart';
 import '../Constants/Colors.dart';
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../Constants/ApiConfig.dart';
@@ -20,6 +21,29 @@ class _LoginScreenState extends State<LoginScreen> {
   final TextEditingController senhaController = TextEditingController();
 
   bool senhaVisivel = false;
+
+  String? extrairNome(dynamic dados) {
+    if (dados is! Map) return null;
+
+    const chaves = ['username', 'name', 'Nome', 'nome', 'Username', 'Name'];
+
+    for (final chave in chaves) {
+      final valor = dados[chave];
+      if (valor != null && valor.toString().trim().isNotEmpty) {
+        return valor.toString().trim();
+      }
+    }
+
+    
+    for (final aninhado in ['user', 'usuario', 'data', 'dados']) {
+      final sub = dados[aninhado];
+      if (sub is Map) {
+        final nome = extrairNome(sub);
+        if (nome != null) return nome;
+      }
+    }
+    return null;
+  }
 
   Future<void> login() async {
     final prefs = await SharedPreferences.getInstance();
@@ -42,20 +66,37 @@ class _LoginScreenState extends State<LoginScreen> {
     }
 
     final dados = jsonDecode(response.body);
+
+    
+    if (kDebugMode) {
+      debugPrint('LOGIN RESPONSE: ${response.body}');
+    }
+
     final token = dados['new_token']?.toString();
 
     if (token != null && token.isNotEmpty) {
       await prefs.setString('token', token);
       await prefs.setString('email', emailController.text.trim());
+
       if (dados['user_id'] != null) {
         await prefs.setString('user_id', dados['user_id'].toString());
       }
-      if (dados['username'] != null) {
-        await prefs.setString('username', dados['username'].toString());
+
+      final nome = extrairNome(dados);
+      if (nome != null) {
+        
+        await prefs.setString('username', nome);
+        await prefs.setString('name', nome);
+      } else {
+        
+        await prefs.remove('username');
+        await prefs.remove('name');
       }
-      if (dados['name'] != null) {
-        await prefs.setString('name', dados['name'].toString());
+
+      if (kDebugMode) {
+        debugPrint('NOME SALVO: ${prefs.getString('username')}');
       }
+
       if (!mounted) return;
       Navigator.pushReplacement(
         context,
@@ -103,7 +144,7 @@ class _LoginScreenState extends State<LoginScreen> {
               width: 300,
             ),
 
-            // LINHAS + TEXTO
+            
             Row(
               children: [
                 Expanded(child: Divider(color: ColorWhite, thickness: 0.7)),
@@ -127,7 +168,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
             SizedBox(height: 25),
 
-            // EMAIL
+            
             SizedBox(
               width: MediaQuery.of(context).size.width * 0.7,
               child: TextField(
@@ -149,7 +190,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
             SizedBox(height: 10),
 
-            // SENHA
+            
             SizedBox(
               width: MediaQuery.of(context).size.width * 0.7,
               child: TextField(
@@ -182,7 +223,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
             SizedBox(height: 10),
 
-            // ESQUECI SENHA
+            
             TextButton(
               onPressed: () {},
               child: Text(
@@ -198,7 +239,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
             SizedBox(height: 10),
 
-            // BOTÃO
+            
             SizedBox(
               width: MediaQuery.of(context).size.width * 0.5,
               height: 45,
@@ -214,7 +255,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
             SizedBox(height: 15),
 
-            // CADASTRO
+            
             GestureDetector(
               onTap: () {
                 Navigator.push(

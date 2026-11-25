@@ -39,7 +39,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
 
   @override
 Widget build(BuildContext context) {
-  // se a conta selecionada deixou de existir (ex: dados atualizados), volta pro "todas"
+  
   if (!_contas.contains(_contaSelecionada)) {
     _contaSelecionada = _todasContas;
   }
@@ -65,7 +65,7 @@ Widget build(BuildContext context) {
   );
 }
 
-  // ---------- Resumo ----------
+  
   Widget _buildResumoCard(List<Map<String, dynamic>> lista) {
     final total = lista.fold<double>(
         0, (soma, a) => soma + (a['valorMensal'] as num).toDouble());
@@ -153,7 +153,7 @@ Widget build(BuildContext context) {
     );
   }
 
-  // ---------- Filtro por conta ----------
+  
   Widget _buildFiltros() {
     return Row(
       children: [
@@ -191,7 +191,7 @@ Widget build(BuildContext context) {
           child: IconButton(
             icon: Icon(Icons.filter_alt_outlined, color: ColorWhite),
             onPressed: () {
-              // TODO: abrir filtros
+              
             },
           ),
         ),
@@ -199,7 +199,7 @@ Widget build(BuildContext context) {
     );
   }
 
-  // ---------- Item da lista ----------
+  
   Widget _buildItem(Map<String, dynamic> a) {
     final pagamentos = (a['pagamentosFeitos'] ?? 0) as int;
 
@@ -269,7 +269,7 @@ Widget build(BuildContext context) {
     );
   }
 
-  // ---------- Estado vazio ----------
+  
   Widget _buildVazio() {
     return GlassCard(
       padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),

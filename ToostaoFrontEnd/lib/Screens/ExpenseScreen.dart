@@ -9,13 +9,6 @@ import 'ConnectBankScreen.dart';
 import '../Widgets/PopupAnimado.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// TELA "RITMO DE GASTOS"
-/// Sem AppBar/header próprio — vive dentro da "casca" (MainScreen) que já
-/// fornece o topo e a bottom nav.
-///
-/// Dados:
-///  - Contas e gastos: vêm da Pluggy (FinanceData), automaticamente.
-///  - Novos bancos são conectados pela ConnectBankScreen.
 class ExpenseScreen extends StatefulWidget {
   const ExpenseScreen({super.key});
 
@@ -29,6 +22,8 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
   FinanceSnapshot? _dados;
   bool _carregando = true;
   bool _erro = false;
+  bool _emAndamento = false;
+  bool _recarregarDepois = false;
 
   @override
   void initState() {
@@ -37,10 +32,15 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     _carregar();
   }
 
-  // Um banco foi conectado/desconectado: busca tudo de novo.
-  void _aoInvalidar() => _carregar(forcar: true);
+  void _aoInvalidar() => _carregar();
 
   Future<void> _carregar({bool forcar = false}) async {
+    if (_emAndamento) {
+      if (forcar) _recarregarDepois = true;
+      return;
+    }
+    _emAndamento = true;
+
     if (mounted) {
       setState(() {
         _carregando = true;
@@ -62,41 +62,85 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
         _erro = true;
         _carregando = false;
       });
+    } finally {
+      _emAndamento = false;
+    }
+
+    if (_recarregarDepois && mounted) {
+      _recarregarDepois = false;
+      await _carregar(forcar: true);
     }
   }
 
-  // ------------------------------------------------------------ ações
-
-  /// Abre a tela para conectar outro banco e recarrega os dados ao voltar.
   Future<void> _adicionarBanco() async {
-    await Navigator.push(
+    final adicionado = await Navigator.push<bool>(
       context,
       MaterialPageRoute(builder: (_) => const ConnectBankScreen()),
     );
 
     if (!mounted) return;
-    _carregar(forcar: true);
+
+    if (adicionado == true) {
+      await _carregar(forcar: true);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Banco adicionado.')),
+      );
+    }
   }
 
-  /// Lista os bancos vinculados (só visualização) em pop-up.
+  Widget _opcaoBanco({
+    required Widget icone,
+    required String nome,
+    required bool selecionado,
+    required VoidCallback onTap,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: GestureDetector(
+        onTap: onTap,
+        child: CaixaPopup(
+          child: Row(
+            children: [
+              icone,
+              const SizedBox(width: 12),
+              Expanded(child: Text(nome, style: estiloTextoPopup)),
+              Icon(
+                selecionado
+                    ? Icons.check_circle
+                    : Icons.radio_button_unchecked,
+                color: ColorGreblu,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _abrirBancosVinculados() async {
     mostrarPopupAnimado(
       context: context,
       builder: (dialogContext) {
-        return FutureBuilder<List<dynamic>>(
-          future: pluggyService.buscarBancosVinculados(),
-          builder: (context, snapshot) {
+        return StatefulBuilder(
+          builder: (context, setPopupState) {
+            final d = _dados;
+            final bancos = d?.bancos ?? const <Map<String, dynamic>>[];
+            final selecionado = FinanceData.bancoSelecionado;
+            final todosSelecionado = selecionado == null ||
+                !bancos.any((b) => '${b['itemId']}' == selecionado);
+
             return PopupBranco(
               titulo: 'Bancos vinculados',
               children: [
-                if (snapshot.connectionState == ConnectionState.waiting)
+                if (d == null)
                   Center(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 20),
                       child: CircularProgressIndicator(color: ColorGreblu),
                     ),
                   )
-                else if (!snapshot.hasData || snapshot.data!.isEmpty)
+                else if (bancos.isEmpty)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     child: Text(
@@ -104,42 +148,52 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
                       style: estiloTextoPopup,
                     ),
                   )
-                else
-                  ...snapshot.data!.map((banco) {
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: CaixaPopup(
-                        child: Row(
-                          children: [
-                            if (banco['logoUrl'] != null)
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(8),
-                                child: Image.network(
-                                  banco['logoUrl'],
-                                  width: 32,
-                                  height: 32,
-                                  errorBuilder: (_, __, ___) => Icon(
-                                    Icons.account_balance,
-                                    color: ColorGreblu,
-                                  ),
+                else ...[
+                  _opcaoBanco(
+                    icone: Icon(
+                      Icons.account_balance_wallet_outlined,
+                      color: ColorGreblu,
+                    ),
+                    nome: 'Todos os bancos',
+                    selecionado: todosSelecionado,
+                    onTap: () async {
+                      await FinanceData.selecionarBanco(null);
+                      setPopupState(() {});
+                    },
+                  ),
+                  ...bancos.map((banco) {
+                    final itemId = '${banco['itemId']}';
+                    final logoUrl = banco['logoUrl'];
+
+                    return _opcaoBanco(
+                      icone: logoUrl != null
+                          ? ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: Image.network(
+                                '$logoUrl',
+                                width: 32,
+                                height: 32,
+                                errorBuilder: (_, __, ___) => Icon(
+                                  Icons.account_balance,
+                                  color: ColorGreblu,
                                 ),
-                              )
-                            else
-                              Icon(Icons.account_balance, color: ColorGreblu),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                banco['name'] ??
-                                    banco['nome'] ??
-                                    'Banco conectado',
-                                style: estiloTextoPopup,
                               ),
-                            ),
-                          ],
-                        ),
-                      ),
+                            )
+                          : Icon(Icons.account_balance, color: ColorGreblu),
+                      nome: '${banco['name'] ?? banco['nome'] ?? 'Banco conectado'}',
+                      selecionado: !todosSelecionado && selecionado == itemId,
+                      onTap: () async {
+                        await FinanceData.selecionarBanco(itemId);
+                        setPopupState(() {});
+                      },
                     );
                   }),
+                  const SizedBox(height: 8),
+                  Text(
+                    'As telas mostram apenas os dados do banco selecionado.',
+                    style: estiloTextoPopup,
+                  ),
+                ],
               ],
             );
           },
@@ -148,7 +202,6 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     );
   }
 
-  /// Abre o modal com os bancos vinculados para desconectar.
   Future<void> _abrirDesconectarBanco() async {
     await showModalBottomSheet(
       context: context,
@@ -249,10 +302,8 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     );
 
     if (!mounted) return;
-    _carregar(forcar: true); // atualiza a tela depois de fechar o modal
+    _carregar(forcar: true);
   }
-
-  // ----------------------------------------------------------- helpers
 
   String _moeda(double v) => 'R\$ ${v.toStringAsFixed(2)}';
 
@@ -284,6 +335,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 20),
           children: [
             const SizedBox(height: 12),
+            _buildFiltroAtivo(),
             _buildRitmoGastosCard(),
             const SizedBox(height: 20),
             _buildContasCorrentesCard(),
@@ -294,14 +346,28 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     );
   }
 
-  // ------------------------------------------------------------ ritmo
+  Widget _buildFiltroAtivo() {
+    final d = _dados;
+    if (d == null || d.itemSelecionado == null) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Text(
+        'Mostrando apenas: ${d.nomeBancoSelecionado ?? 'Banco conectado'}',
+        style: GoogleFonts.poppins(
+          color: ColorWhite.withValues(alpha: 0.7),
+          fontSize: 12,
+        ),
+      ),
+    );
+  }
 
   Widget _buildRitmoGastosCard() {
     final dados = _dados;
     final hoje = DateTime.now();
 
     var totalMes = 0.0;
-    var variacao = ''; // texto do comparativo com o mês passado
+    var variacao = '';
     var atual = <double>[];
     var anterior = <double>[];
 
@@ -441,8 +507,6 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     );
   }
 
-  // ----------------------------------------------------------- contas
-
   Widget _buildContasCorrentesCard() {
     final dados = _dados;
     final contasPluggy =
@@ -476,9 +540,8 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
             ),
             const SizedBox(height: 14),
 
-            // Contas vindas da Pluggy
             ...contasPluggy.map((conta) {
-              final d = dados!; // só há contas da Pluggy quando dados != null
+              final d = dados!;
               return Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: _buildContaItem(
@@ -490,15 +553,13 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
               );
             }),
 
-            // Conectar outro banco (Pluggy)
             _botaoAcao(
               icone: Icons.add_circle_outline,
-              texto: 'Adicionar outro banco',
+              texto: 'Adicionar banco',
               onTap: _adicionarBanco,
             ),
             const SizedBox(height: 10),
 
-            // Bancos vinculados (só visualização)
             _botaoAcao(
               icone: Icons.account_balance_outlined,
               texto: 'Bancos vinculados',
@@ -506,7 +567,6 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
             ),
             const SizedBox(height: 10),
 
-            // Desconectar banco
             _botaoAcao(
               icone: Icons.link_off,
               texto: 'Desconectar banco',
@@ -620,7 +680,6 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
   }
 }
 
-/// Gasto acumulado dia a dia: linha cheia = este mês, linha apagada = mês passado.
 class _RitmoPainter extends CustomPainter {
   final List<double> atual;
   final List<double> anterior;
@@ -633,7 +692,6 @@ class _RitmoPainter extends CustomPainter {
       ..color = ColorWhite.withValues(alpha: 0.2)
       ..strokeWidth = 1;
 
-    // linha de base e uma linha no meio
     canvas.drawLine(
         Offset(0, size.height), Offset(size.width, size.height), grade);
     canvas.drawLine(
@@ -673,7 +731,6 @@ class _RitmoPainter extends CustomPainter {
     );
 
     if (atual.length >= 2) {
-      // área suave embaixo da linha do mês atual
       final area = Path()..moveTo(0, size.height);
       for (var i = 0; i < atual.length; i++) {
         final p = ponto(i, atual[i]);

@@ -1,5 +1,3 @@
-</html>
-
 <!DOCTYPE html>
 <html lang="en">
 
@@ -203,6 +201,12 @@
         const btn = document.getElementById('btn-submit');
         const messageBox = document.getElementById('message');
 
+        // Monta a URL a partir do endereço desta própria página, assim a
+        // requisição sempre vai para o mesmo servidor que gerou o link,
+        // independente do base_url configurado no CodeIgniter.
+        const VERIFY_URL = window.location.origin +
+            window.location.pathname.replace(/viewVerifyEmail\/?$/i, 'verifyEmail');
+
         function showMessage(text, type) {
             messageBox.textContent = text;
             messageBox.className = 'message show ' + type;
@@ -212,15 +216,24 @@
             messageBox.className = 'message';
         }
 
+        function resetButton() {
+            btn.disabled = false;
+            btn.innerHTML = 'Verify email';
+        }
+
         form.addEventListener('submit', async function(e) {
-            const token = document.getElementById('token').value;
             e.preventDefault();
             hideMessage();
 
+            const token = document.getElementById('token').value;
+
             btn.disabled = true;
             btn.innerHTML = '<span class="spinner"></span>Verifying...';
+
+            // 1) Envia a requisição (falha aqui = problema de rede/endereço)
+            let res;
             try {
-                const res = await fetch('<?= base_url('Controller/verifyEmail') ?>', {
+                res = await fetch(VERIFY_URL, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'
@@ -229,23 +242,35 @@
                         token: token
                     })
                 });
-
-                const data = await res.json();
-
-                if (res.ok) {
-                    showMessage(data.message || 'Email verified successfully! You can now log in.', 'success');
-                    form.reset();
-                    btn.innerHTML = '';
-                    btn.hidden = true;
-                } else {
-                    showMessage(data.message || 'Could not verify your email. Please try again.', 'error');
-                    btn.disabled = false;
-                    btn.innerHTML = 'Verify email';
-                }
             } catch (err) {
-                showMessage('Connection error. Please try again.', 'error');
-                btn.disabled = false;
-                btn.innerHTML = 'Verify email';
+                console.error('Network error calling', VERIFY_URL, err);
+                showMessage('Connection error. Could not reach the server. Please try again.', 'error');
+                resetButton();
+                return;
+            }
+
+            // 2) Lê a resposta (falha aqui = servidor respondeu algo que não é JSON)
+            const raw = await res.text();
+            let data = null;
+            try {
+                data = JSON.parse(raw);
+            } catch (_) {}
+
+            if (data === null) {
+                console.error('Non-JSON response from', VERIFY_URL, 'HTTP', res.status, raw);
+                showMessage('Unexpected server response (HTTP ' + res.status + '). Please try again later.', 'error');
+                resetButton();
+                return;
+            }
+
+            if (res.ok) {
+                showMessage(data.message || 'Email verified successfully! You can now log in.', 'success');
+                form.reset();
+                btn.innerHTML = '';
+                btn.hidden = true;
+            } else {
+                showMessage(data.message || 'Could not verify your email. Please try again.', 'error');
+                resetButton();
             }
         });
     </script>

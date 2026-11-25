@@ -1,6 +1,8 @@
 <?php
 class Pluggy extends MY_Controller
 {
+    const MAX_BANKS = 5;
+
     public function __construct()
     {
         parent::__construct();
@@ -8,6 +10,32 @@ class Pluggy extends MY_Controller
         $this->load->model('Toostao_model');
         $this->load->database();
     }
+
+    private function countConnections($userId)
+    {
+        $this->db->where('user_id', $userId);
+        return $this->db->count_all_results('pluggy_connections');
+    }
+
+    private function connectionExists($userId, $itemId)
+    {
+        $this->db->where('user_id', $userId);
+        $this->db->where('item_id', $itemId);
+        return $this->db->count_all_results('pluggy_connections') > 0;
+    }
+
+    private function respondBankLimit()
+    {
+        http_response_code(403);
+        header('Content-Type: application/json');
+        echo json_encode([
+            "status" => false,
+            "code" => "bank_limit",
+            "message" => "Bank limit reached",
+            "limit" => self::MAX_BANKS
+        ]);
+    }
+
     public function disconnectBank()
     {
         $userToken = $this->validarToken();
@@ -29,7 +57,6 @@ class Pluggy extends MY_Controller
             return;
         }
 
-        // Both conditions ensure that users can only delete their own connections.
         $this->db->where('user_id', $userId);
         $this->db->where('item_id', $data['itemId']);
         $this->db->delete('pluggy_connections');
@@ -90,7 +117,6 @@ class Pluggy extends MY_Controller
             try {
                 $item = $this->pluggyservice->getItemById($connection->item_id);
             } catch (Exception $e) {
-                // If a bank lookup fails, continue processing the others
                 continue;
             }
 
@@ -107,7 +133,8 @@ class Pluggy extends MY_Controller
         header('Content-Type: application/json');
         echo json_encode([
             "status" => true,
-            "banks" => $banks
+            "banks" => $banks,
+            "limit" => self::MAX_BANKS
         ]);
     }
 
@@ -118,6 +145,11 @@ class Pluggy extends MY_Controller
         if ($userToken == null) {
             http_response_code(401);
             echo json_encode(["status" => false, "message" => "User is not authenticated"]);
+            return;
+        }
+
+        if ($this->countConnections($userToken->sub) >= self::MAX_BANKS) {
+            $this->respondBankLimit();
             return;
         }
 
@@ -139,43 +171,38 @@ class Pluggy extends MY_Controller
         $userToken = $this->validarToken();
 
         if ($userToken == null) {
-
             http_response_code(401);
-
             echo json_encode([
                 "status" => false,
                 "message" => "User is not authenticated"
             ]);
-
             return;
         }
 
-
         $json = file_get_contents("php://input");
-
         $data = json_decode($json, true);
 
+        $itemId = $data['item']['id'] ?? $data['id'] ?? null;
 
-        if (!isset($data['item']['id'])) {
-
+        if (!$itemId) {
             http_response_code(400);
-
             echo json_encode([
                 "status" => false,
                 "message" => "Invalid item"
             ]);
-
             return;
         }
 
-
         $userId = $userToken->sub;
 
-        $itemId = $data['item']['id'];
+        if (
+            !$this->connectionExists($userId, $itemId) &&
+            $this->countConnections($userId) >= self::MAX_BANKS
+        ) {
+            $this->respondBankLimit();
+            return;
+        }
 
-
-        // Does not insert again when the bank (item_id) is already saved
-        // (pluggy_connections has a UNIQUE KEY on item_id).
         $saved = $this->Toostao_model->salvarItemPluggy($userId, $itemId);
 
         if (!$saved) {
@@ -192,6 +219,7 @@ class Pluggy extends MY_Controller
             "success" => true
         ]);
     }
+
     public function accounts()
     {
         $userToken = $this->validarToken();
@@ -207,7 +235,6 @@ class Pluggy extends MY_Controller
 
         $userId = $userToken->sub;
 
-        // Get all saved connections for this user (they may have multiple banks)
         $this->db->where('user_id', $userId);
         $connections = $this->db->get('pluggy_connections')->result();
 
@@ -226,7 +253,6 @@ class Pluggy extends MY_Controller
             try {
                 $accountsResult = $this->pluggyservice->getAccounts($connection->item_id);
             } catch (Exception $e) {
-                // If a bank lookup fails, continue processing the other banks
                 continue;
             }
 
@@ -242,6 +268,7 @@ class Pluggy extends MY_Controller
             "accounts" => $allAccounts
         ]);
     }
+
     public function transactions($accountId = null)
     {
         $userToken = $this->validarToken();

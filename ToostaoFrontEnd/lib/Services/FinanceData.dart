@@ -1,31 +1,25 @@
 import 'package:flutter/foundation.dart';
-
+import 'package:shared_preferences/shared_preferences.dart';
 import '../Models/CardModel.dart';
 import 'PluggyServicesDART.dart';
 
-/// Everything the "Análise de renda" and "Ritmo de gastos" screens need,
-/// loaded once from the Pluggy endpoints and shared between both screens.
-///
-/// Conventions (same as HomePage): a transaction is an expense when Pluggy
-/// says type == DEBIT (or, if the type is missing, when the amount is < 0).
 class FinanceSnapshot {
   final List<Map<String, dynamic>> contas;
   final Map<String, Map<String, dynamic>> bancosPorItem;
   final Map<String, List<Map<String, dynamic>>> transacoesPorConta;
   final DateTime carregadoEm;
+  final String? itemSelecionado;
 
   FinanceSnapshot({
     required this.contas,
     required this.bancosPorItem,
     required this.transacoesPorConta,
-  }) : carregadoEm = DateTime.now();
-
-  // ---------------------------------------------------------------- helpers
+    DateTime? carregadoEm,
+    this.itemSelecionado,
+  }) : carregadoEm = carregadoEm ?? DateTime.now();
 
   static double numero(dynamic v) => double.tryParse('$v') ?? 0.0;
 
-  /// Pluggy dates come as ISO strings in UTC ("2026-10-05T00:00:00.000Z").
-  /// They are calendar dates, so the UTC components are used as they are.
   static DateTime? data(dynamic v) => v == null ? null : DateTime.tryParse('$v');
 
   static bool ehDespesa(Map<String, dynamic> t) {
@@ -35,14 +29,46 @@ class FinanceSnapshot {
     return numero(t['amount']) < 0;
   }
 
-  /// Paying the card bill from the checking account would count the same money
-  /// twice (the purchases on the card + the payment), so those are ignored.
   static bool ehPagamentoDeFatura(Map<String, dynamic> t) {
     final texto = '${t['category'] ?? ''} ${t['description'] ?? ''}'.toLowerCase();
     return texto.contains('fatura') ||
         texto.contains('credit card payment') ||
         texto.contains('pagamento de cartão') ||
         texto.contains('pagamento de cartao');
+  }
+
+  List<Map<String, dynamic>> get bancos => bancosPorItem.values.toList();
+
+  bool temBanco(String itemId) =>
+      bancosPorItem.containsKey(itemId) ||
+      contas.any((c) => '${c['itemId']}' == itemId);
+
+  String? get nomeBancoSelecionado {
+    final id = itemSelecionado;
+    if (id == null) return null;
+    final nome = bancosPorItem[id]?['name'];
+    return nome == null ? null : '$nome';
+  }
+
+  FinanceSnapshot somenteBanco(String? itemId) {
+    if (itemId == null || !temBanco(itemId)) return this;
+
+    final filtradas =
+        contas.where((c) => '${c['itemId']}' == itemId).toList();
+    final ids = filtradas.map((c) => '${c['id']}').toSet();
+
+    final transacoes = <String, List<Map<String, dynamic>>>{};
+    transacoesPorConta.forEach((id, lista) {
+      if (ids.contains(id)) transacoes[id] = lista;
+    });
+
+    return FinanceSnapshot(
+      contas: filtradas,
+      bancosPorItem: bancosPorItem,
+      transacoesPorConta: transacoes,
+      carregadoEm: carregadoEm,
+      itemSelecionado: itemId,
+    );
   }
 
   String nomeDoBanco(Map<String, dynamic> conta) {
@@ -55,8 +81,6 @@ class FinanceSnapshot {
     final logo = bancosPorItem['${conta['itemId']}']?['logoUrl'];
     return logo == null ? null : '$logo';
   }
-
-  // ------------------------------------------------------------------ contas
 
   List<Map<String, dynamic>> get contasCorrentes =>
       contas.where((c) => c['type'] == 'BANK').toList();
@@ -78,9 +102,6 @@ class FinanceSnapshot {
   double get saldoContasCorrentes =>
       contasCorrentes.fold<double>(0, (s, c) => s + numero(c['balance']));
 
-  // ----------------------------------------------------------------- cartões
-
-  /// Credit accounts from Pluggy turned into the CardModel the UI already uses.
   List<CardModel> get cartoes {
     final hoje = DateTime.now();
 
@@ -93,7 +114,6 @@ class FinanceSnapshot {
       final disponivel = numero(credito['availableCreditLimit']);
       final vencimento = data(credito['balanceDueDate']);
       final fechamento = data(credito['balanceCloseDate']);
-
       final digitos = '${c['number'] ?? ''}'.replaceAll(RegExp(r'[^0-9]'), '');
       final final4 = digitos.length >= 4
           ? digitos.substring(digitos.length - 4)
@@ -112,9 +132,6 @@ class FinanceSnapshot {
     }).toList();
   }
 
-  // ------------------------------------------------------------- transações
-
-  /// Every transaction of every account, newest first, with the account name.
   List<Map<String, dynamic>> get todasTransacoes {
     final lista = <Map<String, dynamic>>[];
 
@@ -133,9 +150,6 @@ class FinanceSnapshot {
     return lista;
   }
 
-  // ------------------------------------------------------------------ gastos
-
-  /// Expenses of a month, summed per day (index 0 = day 1).
   List<double> gastosPorDia(int ano, int mes) {
     final dias = DateTime(ano, mes + 1, 0).day;
     final soma = List<double>.filled(dias, 0);
@@ -149,33 +163,28 @@ class FinanceSnapshot {
     return soma;
   }
 
-    /// Gastos de um dia (mesmas regras do gráfico).
   double gastosDoDia(DateTime dia) =>
-    gastosPorDia(dia.year, dia.month)[dia.day - 1];
+      gastosPorDia(dia.year, dia.month)[dia.day - 1];
 
-    /// Entradas de um dia nas contas correntes (ignora pagamento de fatura).
   double entradasDoDia(DateTime dia) {
     var soma = 0.0;
-      for (final conta in contasCorrentes) {
-        final lancamentos = transacoesPorConta['${conta['id']}'] ?? const [];
-        for (final t in lancamentos) {
-          if (ehDespesa(t) || ehPagamentoDeFatura(t)) continue;
-          final d = data(t['date']);
-          if (d == null ||
+    for (final conta in contasCorrentes) {
+      final lancamentos = transacoesPorConta['${conta['id']}'] ?? const [];
+      for (final t in lancamentos) {
+        if (ehDespesa(t) || ehPagamentoDeFatura(t)) continue;
+        final d = data(t['date']);
+        if (d == null ||
             d.year != dia.year ||
             d.month != dia.month ||
             d.day != dia.day) {
           continue;
         }
-      soma += numero(t['amount']).abs();
-          }
-        }
-      return soma;
+        soma += numero(t['amount']).abs();
+      }
     }
+    return soma;
+  }
 
-  // ------------------------------------------------------------ parcelamentos
-
-  /// Card purchases split into installments (Pluggy: creditCardMetadata).
   List<Map<String, dynamic>> get parcelamentos {
     final lista = <Map<String, dynamic>>[];
 
@@ -201,19 +210,17 @@ class FinanceSnapshot {
     return lista;
   }
 
-  // -------------------------------------------------------------- assinaturas
-
-  /// ESTIMATE: Pluggy has no "subscription" concept. An expense is treated as a
-  /// subscription when the same description shows up in 2+ different months
-  /// with almost the same amount (within 10%).
   List<Map<String, dynamic>> get assinaturas {
     final grupos = <String, List<Map<String, dynamic>>>{};
 
     for (final t in todasTransacoes) {
       if (!ehDespesa(t) || ehPagamentoDeFatura(t)) continue;
       if (t['creditCardMetadata'] is Map &&
-          (int.tryParse('${(t['creditCardMetadata'] as Map)['totalInstallments']}') ?? 0) > 1) {
-        continue; // installments are listed on their own tab
+          (int.tryParse(
+                      '${(t['creditCardMetadata'] as Map)['totalInstallments']}') ??
+                  0) >
+              1) {
+        continue;
       }
 
       final chave = '${t['description'] ?? ''}'
@@ -241,7 +248,6 @@ class FinanceSnapshot {
       final menor = valores.reduce((a, b) => a < b ? a : b);
       if (media == 0 || (maior - menor) / media > 0.10) return;
 
-      // lancamentos is already newest first
       final ultima = lancamentos.first;
       final dUltima = data(ultima['date']);
 
@@ -268,9 +274,54 @@ class FinanceData {
   static DateTime? _cacheEm;
   static const _validade = Duration(seconds: 45);
 
-  /// Loads accounts, bank names and transactions from the API. Both screens
-  /// call this at the same time, so the result is shared for 45 seconds.
-  static Future<FinanceSnapshot> carregar({bool forcar = false}) {
+  static const String _chaveSelecao = 'bancoSelecionado';
+  static String? _selecionado;
+  static bool _selecaoRestaurada = false;
+  static DateTime? _selecaoMudouEm;
+
+  static final ValueNotifier<int> versao = ValueNotifier<int>(0);
+
+  static String? get bancoSelecionado => _selecionado;
+
+  static Future<void> _restaurarSelecao() async {
+    if (_selecaoRestaurada) return;
+    _selecaoRestaurada = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _selecionado = prefs.getString(_chaveSelecao);
+    } catch (e) {
+      debugPrint('Erro ao restaurar o banco selecionado: $e');
+    }
+  }
+
+  static Future<void> _salvarSelecao() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final id = _selecionado;
+      if (id == null) {
+        await prefs.remove(_chaveSelecao);
+      } else {
+        await prefs.setString(_chaveSelecao, id);
+      }
+    } catch (e) {
+      debugPrint('Erro ao salvar o banco selecionado: $e');
+    }
+  }
+
+  static Future<void> selecionarBanco(String? itemId) async {
+    _selecaoRestaurada = true;
+    _selecionado = itemId;
+    _selecaoMudouEm = DateTime.now();
+    versao.value++;
+    await _salvarSelecao();
+  }
+
+  static Future<FinanceSnapshot> _carregarBruto({
+    bool forcar = false,
+    bool qualquerCache = false,
+  }) {
+    if (qualquerCache && _cache != null) return _cache!;
+
     final valido = _cache != null &&
         _cacheEm != null &&
         DateTime.now().difference(_cacheEm!) < _validade;
@@ -279,7 +330,6 @@ class FinanceData {
 
     _cacheEm = DateTime.now();
     _cache = _buscar().catchError((Object e) {
-      // do not keep a failed load around
       _cache = null;
       _cacheEm = null;
       throw e;
@@ -287,9 +337,25 @@ class FinanceData {
     return _cache!;
   }
 
-  /// Incremented every time the data becomes stale (bank connected or
-  /// disconnected). The screens listen to it and reload by themselves.
-  static final ValueNotifier<int> versao = ValueNotifier<int>(0);
+  static Future<FinanceSnapshot> carregar({bool forcar = false}) async {
+    await _restaurarSelecao();
+
+    final mudouAgora = _selecaoMudouEm != null &&
+        DateTime.now().difference(_selecaoMudouEm!) < const Duration(seconds: 2);
+
+    final bruto = await _carregarBruto(
+      forcar: forcar && !(mudouAgora && _cache != null),
+      qualquerCache: mudouAgora,
+    );
+
+    final id = _selecionado;
+    if (id != null && !bruto.temBanco(id)) {
+      _selecionado = null;
+      await _salvarSelecao();
+    }
+
+    return bruto.somenteBanco(_selecionado);
+  }
 
   static void invalidar() {
     _cache = null;

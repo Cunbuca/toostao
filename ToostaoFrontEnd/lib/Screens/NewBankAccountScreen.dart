@@ -3,10 +3,6 @@ import 'package:google_fonts/google_fonts.dart';
 import '../Constants/Colors.dart';
 import '../Widgets/GlassCard.dart';
 
-/// TELA "NOVA CONTA CORRENTE"
-/// Formulário para cadastrar uma conta bancária manualmente.
-/// Ao concluir, retorna um Map com os dados pra ExpenseScreen adicionar
-/// na lista de contas (via Navigator.pop(context, dados)).
 class NewBankAccountScreen extends StatefulWidget {
   const NewBankAccountScreen({super.key});
 
@@ -22,7 +18,7 @@ class _NewBankAccountScreenState extends State<NewBankAccountScreen> {
   final _contaController = TextEditingController();
   final _cpfCoTitularController = TextEditingController();
 
-  // 'individual' ou 'conjunta'
+  
   String _titularidade = 'individual';
 
   @override
@@ -38,7 +34,7 @@ class _NewBankAccountScreenState extends State<NewBankAccountScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     final novaConta = {
-      'banco': 'Banco cadastrado', // TODO: buscar nome do banco a partir do CNPJ
+      'banco': 'Banco cadastrado', 
       'tipo': _titularidade == 'conjunta'
           ? 'Conta Corrente Conjunta'
           : 'Conta Corrente',
@@ -66,7 +62,7 @@ class _NewBankAccountScreenState extends State<NewBankAccountScreen> {
               children: [
                 const SizedBox(height: 12),
 
-                // BOTÃO VOLTAR — mesmo padrão da ProfileScreen
+                
                 Align(
                   alignment: Alignment.centerLeft,
                   child: IconButton(

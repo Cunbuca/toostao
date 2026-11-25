@@ -453,6 +453,43 @@ class Controller extends CI_Controller
 		}
 	}
 
+		public function updateUsername()
+	{
+		$headers = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
+		if ($headers === '') {
+			return $this->respond(HTTP_UNAUTHORIZED, 'Invalid token');
+		}
+
+		$token = str_replace('Bearer ', '', $headers);
+		$decodedToken = $this->validateToken($token);
+
+		$data = $this->receiveRequestData();
+		$username = trim($data['username'] ?? '');
+
+		if (strlen($username) < 2 || strlen($username) > 20) {
+			return $this->respond(HTTP_UNPROCESSABLE_ENTITY, 'Name, username, or email is invalid');
+		}
+
+		$user = $this->Toostao_model->findUser(['id' => $decodedToken['sub']], 'users');
+		if ($user['success'] === false) {
+			return $this->respond(HTTP_BAD_REQUEST, 'User not found');
+		}
+		$this->ensureAccountIsActive($user['account_status']);
+
+		if ($user['username'] === $username) {
+			return $this->respond(HTTP_OK, 'Username updated', ['username' => $username]);
+		}
+
+		$exists = $this->Toostao_model->findUserByUsername($username);
+		if ($exists->num_rows() > 0) {
+			return $this->respond(HTTP_CONFLICT, 'Username is already registered');
+		}
+
+		$this->Toostao_model->updateLatestStatus(['id', $user['id']], ['username' => $username], 'users');
+
+		return $this->respond(HTTP_OK, 'Username updated', ['username' => $username]);
+	}
+
 	public function requestAccountDeletion()
 	{
 		$data = $this->receiveRequestData();

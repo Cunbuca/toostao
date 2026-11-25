@@ -52,7 +52,6 @@ class _ConnectBankScreenState extends State<ConnectBankScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Erro: mostra mensagem e botão para tentar de novo
     if (erro != null) {
       return Scaffold(
         appBar: AppBar(title: const Text("Conectar banco")),
@@ -75,7 +74,6 @@ class _ConnectBankScreenState extends State<ConnectBankScreen> {
       );
     }
 
-    // Carregando
     if (connectToken == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }

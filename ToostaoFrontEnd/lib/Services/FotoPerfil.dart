@@ -7,7 +7,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 class FotoPerfil {
   static final ValueNotifier<Uint8List?> notifier = ValueNotifier(null);
 
-  // lê a foto salva do usuário logado e avisa quem estiver ouvindo
   static Future<void> carregar() async {
     final prefs = await SharedPreferences.getInstance();
     final email = prefs.getString('email') ?? '';
@@ -15,7 +14,6 @@ class FotoPerfil {
     notifier.value = b64 != null ? base64Decode(b64) : null;
   }
 
-  // salva a foto e avisa quem estiver ouvindo
   static Future<void> salvar(Uint8List bytes) async {
     final prefs = await SharedPreferences.getInstance();
     final email = prefs.getString('email') ?? '';
@@ -23,8 +21,6 @@ class FotoPerfil {
     notifier.value = bytes;
   }
 
-  // abre a galeria, salva a escolha e avisa quem estiver ouvindo
-  // retorna true se o usuário escolheu uma foto
   static Future<bool> escolher() async {
     final picker = ImagePicker();
     final XFile? foto = await picker.pickImage(
@@ -41,6 +37,5 @@ class FotoPerfil {
     return true;
   }
 
-  // usado no logout
   static void limpar() => notifier.value = null;
 }
