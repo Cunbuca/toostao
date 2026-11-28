@@ -12,7 +12,7 @@ $query_builder = TRUE;
 
 $db['default'] = array(
 	'dsn'	=> '',
-	'hostname' => HOST_NAME,
+	'hostname' => NEW_HOST_NAME,
 	'username' => USER_NAME,
 	'password' => PASSWORD,
 	'database' => DATA_BASE,
