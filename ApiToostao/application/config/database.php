@@ -6,7 +6,6 @@ define('PASSWORD', $_ENV['PASSWORD']);
 define('DATA_BASE', $_ENV['DATA_BASE']);
 define('PORT', $_ENV['PORT']);
 define('ALGA_NAME', $_ENV['ALGA_NAME']);
-echo ALGA_NAME;
 
 $active_group = 'default';
 $query_builder = TRUE;
