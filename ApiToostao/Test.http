@@ -1,10 +1,10 @@
 ## Default
 #The {{host}} variable simplifies enviroment configuration: for local enviroment, it should be "http://localhost/toostao/ApiToostao/", and for Development enviroment, "https://toostao-jormungandr.up.railway.app/".
 
-@name = account2
-@username = account2
-@email = account2@example.com
-@password = 1234567890A@
+@name = pedro neves
+@username = neves
+@email = neves@example.com
+@password = 1234567890A@a
 
 ## Others
 @user_id = {{Login.response.body.$.user_id}}
@@ -65,7 +65,18 @@ content-type: application/json
 
 {
     "password": "{{password}}",
-    "user_id": 92
+    "user_id": 4
+}
+
+##########################################################################
+
+# @name VerifyEmail
+# Create a new user in the users table.
+POST {{host}}/Controller/VerifyEmail HTTP/1.1
+content-type: application/json
+
+{
+    "token":     "fsghsfghsfgh231sf65g1h6",
 }
 
 ##########################################################################
