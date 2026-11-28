@@ -5,7 +5,7 @@ define('USER_NAME', $_ENV['USER_NAME']);
 define('PASSWORD', $_ENV['PASSWORD']);
 define('DATA_BASE', $_ENV['DATA_BASE']);
 define('PORT', $_ENV['PORT']);
-define('NEW_HOST_NAME', $_ENV['NEW_HOST_NAME']);
+#define('NEW_HOST_NAME', $_ENV['NEW_HOST_NAME']);
 
 $active_group = 'default';
 $query_builder = TRUE;
