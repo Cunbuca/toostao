@@ -1,7 +1,7 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Debugenv extends CI_Controller {
+class Debugenv extends MY_Controller {
     public function index() {
         header('Content-Type: text/plain');
         echo 'HOST_NAME = ' . var_export(getenv('HOST_NAME'), true) . "\n";
