@@ -7,6 +7,13 @@ import '../Widgets/PopupAnimado.dart';
 
 final RegExp _regexParcela = RegExp(r'(\d{1,2})\s*/\s*(\d{1,2})\s*$');
 
+final RegExp _regexNaoAssinatura = RegExp(
+  r'\b(PIX|TED|DOC|TRANSFER[EÊ]NCIA|PAGAMENTO REALIZADO|PAGAMENTO RECEBIDO|APORTE|RESGATE|COFRINHO|SAQUE|DEP[OÓ]SITO|BOLETO|TARIFA|IOF|JUROS|ESTORNO|RENDIMENTO)\b',
+);
+
+const int _minMesesAssinatura = 3;
+const int _toleranciaDiasAssinatura = 5;
+
 double _numero(dynamic valor) {
   if (valor is num) return valor.toDouble();
   return double.tryParse(valor?.toString() ?? '') ?? 0.0;
@@ -30,10 +37,13 @@ Map<String, dynamic> _mapa(dynamic valor) =>
 DateTime? _dataIso(dynamic valor) =>
     DateTime.tryParse(valor?.toString() ?? '')?.toUtc();
 
+int _indiceMes(DateTime d) => d.year * 12 + d.month;
+
 class _Transacao {
   final String contaId;
   final String contaNome;
   final String descricao;
+  final String operacao;
   final DateTime data;
   final double valor;
   final int? parcelaAtual;
@@ -43,6 +53,7 @@ class _Transacao {
     required this.contaId,
     required this.contaNome,
     required this.descricao,
+    required this.operacao,
     required this.data,
     required this.valor,
     this.parcelaAtual,
@@ -66,6 +77,16 @@ class _Assinatura {
     required this.cobrancas,
     required this.ativa,
   });
+}
+
+bool _ehMovimentacaoComum(_Transacao t) {
+  if (_regexNaoAssinatura.hasMatch(_chave(t.descricao))) return true;
+  final op = t.operacao.toUpperCase();
+  return op.contains('PIX') ||
+      op.contains('TED') ||
+      op.contains('DOC') ||
+      op.contains('TRANSFER') ||
+      op.contains('BOLETO');
 }
 
 _Transacao? _lerTransacao(dynamic bruto, Map<String, dynamic> conta) {
@@ -106,6 +127,7 @@ _Transacao? _lerTransacao(dynamic bruto, Map<String, dynamic> conta) {
     contaId: conta['id'].toString(),
     contaNome: (conta['name'] ?? 'Conta').toString(),
     descricao: descricao.isEmpty ? 'Transação' : descricao,
+    operacao: (bruto['operationType'] ?? '').toString(),
     data: data,
     valor: _numero(bruto['amount']),
     parcelaAtual: atual,
@@ -267,6 +289,7 @@ class _IncomeScreenState extends State<IncomeScreen> {
     final grupos = <String, List<_Transacao>>{};
     for (final t in _transacoes) {
       if (t.valor >= 0 || t.totalParcelas != null) continue;
+      if (_ehMovimentacaoComum(t)) continue;
       if (_contaFiltro != null && t.contaId != _contaFiltro) continue;
       grupos
           .putIfAbsent('${t.contaId}|${_chave(t.descricao)}', () => [])
@@ -280,19 +303,43 @@ class _IncomeScreenState extends State<IncomeScreen> {
       lista.sort((a, b) => b.data.compareTo(a.data));
       final ultima = lista.first;
       final valor = ultima.valor.abs();
-      final meses = lista
+
+      final parecidas = lista
           .where((t) => (t.valor.abs() - valor).abs() <= valor * 0.05)
-          .map((t) => t.data.year * 12 + t.data.month)
-          .toSet();
-      if (meses.length < 2) continue;
+          .toList();
+
+      final porMes = <int, _Transacao>{};
+      var repetiuNoMes = false;
+      for (final t in parecidas) {
+        final mes = _indiceMes(t.data);
+        if (porMes.containsKey(mes)) {
+          repetiuNoMes = true;
+          break;
+        }
+        porMes[mes] = t;
+      }
+      if (repetiuNoMes) continue;
+
+      final mesUltima = _indiceMes(ultima.data);
+      var sequencia = 0;
+      while (true) {
+        final cobranca = porMes[mesUltima - sequencia];
+        if (cobranca == null) break;
+        if ((cobranca.data.day - ultima.data.day).abs() >
+            _toleranciaDiasAssinatura) {
+          break;
+        }
+        sequencia++;
+      }
+      if (sequencia < _minMesesAssinatura) continue;
 
       resultado.add(_Assinatura(
         nome: ultima.descricao,
         contaNome: ultima.contaNome,
         valor: valor,
         ultima: ultima.data,
-        cobrancas: meses.length,
-        ativa: hoje.difference(ultima.data).inDays <= 45,
+        cobrancas: sequencia,
+        ativa: hoje.difference(ultima.data).inDays <= 40,
       ));
     }
 
