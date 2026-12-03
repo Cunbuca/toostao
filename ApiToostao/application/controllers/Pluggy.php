@@ -11,7 +11,7 @@ class Pluggy extends MY_Controller
     }
     public function disconnectBank()
     {
-        //$userToken = $this->validateToken();
+        $userToken = $this->validateToken();
 
         if ($userToken == null) {
             http_response_code(401);
@@ -43,7 +43,7 @@ class Pluggy extends MY_Controller
     }
     public function status($itemId = null)
     {
-        //$userToken = $this->validateToken();
+        $userToken = $this->validateToken();
 
         if ($userToken == null) {
             http_response_code(401);
@@ -70,7 +70,7 @@ class Pluggy extends MY_Controller
     }
     public function getConnectedBanks()
     {
-        //$userToken = $this->validateToken();
+        $userToken = $this->validateToken();
 
         if ($userToken == null) {
             http_response_code(401);
@@ -111,7 +111,9 @@ class Pluggy extends MY_Controller
     }
     public function connectToken()
     {
-        //$userToken = $this->validateToken();
+        $userToken = $this->validateToken();
+        
+        $userId = $userToken->sub;
 
         if ($userToken == null) {
 
@@ -125,12 +127,7 @@ class Pluggy extends MY_Controller
             return;
         }
 
-
-        $userId = $userToken->sub;
-
-
         $token = $this->pluggyservice->generateConnectToken($userId);
-
 
         header('Content-Type: application/json');
 
@@ -140,7 +137,7 @@ class Pluggy extends MY_Controller
     }
     public function saveItem()
     {
-        //$userToken = $this->validateToken();
+        $userToken = $this->validateToken();
 
         if ($userToken == null) {
 
@@ -190,7 +187,7 @@ class Pluggy extends MY_Controller
     }
     public function accounts()
     {
-        //$userToken = $this->validateToken();
+        $userToken = $this->validateToken();
 
         if ($userToken == null) {
             http_response_code(401);
